@@ -23,11 +23,11 @@ les données restent sur le téléphone, dans une base SQLite.
 | Accueil | Nouveau match, matchs précédents, statistiques générales. Bandeau « Reprendre le match en cours » si un match n'est pas terminé. Roue dentée en haut à gauche pour ouvrir les réglages. |
 | Joueurs | Ajout par surnom (vide et doublons refusés, casse et accents ignorés), modification, suppression, suggestions des joueurs déjà connus, deux équipes renommables, changement d'équipe d'un joueur, mélange aléatoire équilibré. Au moins 2 joueurs et 1 joueur par équipe. |
 | Durée | 40 min par défaut, de 5 à 120 min par tranches de 5. |
-| Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). Score des équipes, classement des buteurs en direct, derniers buts avec correction et annulation (confirmée). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé. |
+| Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). Score des équipes, classement des buteurs en direct, derniers buts avec correction et annulation (confirmée). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé. Son et vibration à chaque but, coup de sifflet final et longue vibration à la fin, **y compris écran éteint** (notification programmée pour l'heure exacte de fin). |
 | Statistiques du match | Score, vainqueur, durée prévue / jouée, total de buts, participants, classement avec ex æquo au même rang, historique chronologique avec buts cumulés, partage natif. |
 | Historique | Date, score, participants, durée, buts ; ouverture des statistiques ; suppression confirmée. |
 | Statistiques générales | Matchs, buts, moyenne par match, classement des buteurs de tous les temps avec matchs joués et victoires. |
-| Réglages | Apparence : **Sombre** (par défaut), **Clair** (plus lisible en plein soleil) ou **Automatique** (suit le mode clair / sombre du téléphone, y compris quand il change en cours d'utilisation). Le changement est immédiat et le choix est conservé dans la base. |
+| Réglages | Apparence : **Sombre** (par défaut), **Clair** (plus lisible en plein soleil) ou **Automatique** (suit le mode clair / sombre du téléphone, y compris quand il change en cours d'utilisation). Son du but : 6 sons au choix (on l'écoute en le touchant), **Aléatoire** (un son différent à chaque but) ou **Aucun son**. Sifflet de fin de match et vibrations activables. État des autorisations nécessaires à l'alerte écran éteint, avec un bouton pour les donner. Tout est conservé dans la base. |
 
 Règles de comptage :
 
@@ -80,7 +80,7 @@ Puis :
 ## Tests
 
 ```bash
-pnpm test        # 93 tests : logique, base SQLite, parcours à l'écran
+pnpm test        # 115 tests : logique, base SQLite, parcours à l'écran
 pnpm typecheck   # vérification TypeScript
 pnpm lint        # ESLint (règles Expo + React Compiler)
 ```
@@ -88,13 +88,15 @@ pnpm lint        # ESLint (règles Expo + React Compiler)
 Les tests sont répartis en deux groupes :
 
 - `__tests__/logic` : chronomètre, minutes, durée, surnoms, équipes, classement, texte de
-  partage, choix du thème, contrastes des deux palettes (normes WCAG), et toutes les requêtes
+  partage, choix du thème, contrastes des deux palettes (normes WCAG), choix du son (aléatoire
+  sans répétition), fichiers de son, programmation de l'alerte de fin, et toutes les requêtes
   SQL exécutées sur un **vrai moteur SQLite** (better-sqlite3) avec le même schéma que
   l'application.
 - `__tests__/ui` : parcours complets rendus avec Expo Router et un temps simulé : création
   du match, saisie des buts, minute figée à l'appui, pause, annulation, fin automatique,
   statistiques, reprise après fermeture, fin manuelle, historique et suppression, choix du
-  thème et conservation de ce choix après redémarrage.
+  thème et conservation de ce choix après redémarrage, sons des buts et de la fin, alerte de fin
+  programmée, décalée par une pause et retirée à la fin du match.
 
 ## Générer un APK Android
 
@@ -184,7 +186,7 @@ src/
     match/[id]/summary.tsx  Statistiques du match
     history.tsx             Matchs précédents
     stats.tsx               Statistiques générales
-    settings.tsx            Réglages (apparence)
+    settings.tsx            Réglages (apparence, sons, vibrations)
   domain/                   Logique métier pure (aucune dépendance à React ou SQLite)
     clock.ts                Chronomètre par horodatages, formatage MM:SS
     minute.ts               Minute de jeu
@@ -194,6 +196,8 @@ src/
     stats.ts                Classement, score, historique cumulé
     shareText.ts            Texte partagé
     appearance.ts           Choix du thème : sombre, clair ou automatique
+    sounds.ts               Sons proposés, réglages, tirage aléatoire sans répétition
+    matchEndAlert.ts        Ce qu'il faut programmer pour l'alerte de fin (heure, canal, texte)
     types.ts                Modèles : Match, Player, MatchPlayer, Goal
   data/                     Persistance SQLite
     db.ts                   Interface d'accès (synchrone)
@@ -203,14 +207,19 @@ src/
     matchRepository.ts      Matchs : création, pause, reprise, fin, liste, suppression
     goalRepository.ts       Buts : capture de l'instant, ajout, correction, suppression
     statsRepository.ts      Statistiques cumulées
-    settingsRepository.ts   Réglages (clé / valeur), dont le thème
+    settingsRepository.ts   Réglages (clé / valeur) : thème, sons, vibrations
   features/                 Composants et hooks propres à un écran
     newMatch/               Brouillon du match (joueurs, équipes, durée)
     liveMatch/              useLiveMatch, saisie du but, tableau, liste des buts
+    feedback/               Lecture des sons (expo-audio), vibrations, notification de fin
+                            (expo-notifications)
+    settings/               Réglages partagés par l'application, lignes de l'écran Réglages
   hooks/                    Accès à la base, horloge d'affichage, retour au premier plan
   ui/                       Composants réutilisables, palettes sombre et claire (theme.ts),
                             fournisseur de thème (ThemeContext.tsx)
 __tests__/                  Tests (voir plus haut)
+assets/sounds/              Sons de l'application (WAV)
+scripts/generate_sounds.py  Fabrique ces sons (voir plus bas)
 ```
 
 ### Modèle de données
@@ -260,17 +269,33 @@ minuteur est programmé pour l'instant précis de la fin.
   `createThemedStyles` ; les versions sombre et claire sont calculées au chargement, donc changer
   de thème ne recalcule rien. Les boîtes de dialogue natives et la barre d'état suivent aussi le
   thème choisi. Le choix est lu dans la base avant le premier affichage de l'accueil.
+- **Sons fabriqués, pas téléchargés** : les 7 sons (corne, sifflet, fanfare, cloche, buzzer,
+  arcade, sifflet final) sont synthétisés par `scripts/generate_sounds.py` à partir de formes
+  d'onde simples. Aucun enregistrement extérieur, donc aucun droit d'auteur. Le script recrée
+  exactement les mêmes fichiers (`python3 scripts/generate_sounds.py`, nécessite numpy).
+- **Alerte de fin écran éteint** : quand l'écran est éteint, l'application ne tourne plus. La fin
+  est donc confiée au système : une notification locale est programmée pour l'heure exacte de fin,
+  et reprogrammée à chaque pause, reprise ou but (elle affiche le score). Application à l'écran,
+  cette notification est masquée et c'est l'application qui siffle, pour éviter un doublon.
 - **Dépendances ajoutées** : `expo-sqlite` (stockage), `expo-crypto` (UUID), `expo-keep-awake`
   (écran allumé pendant le match), `expo-haptics` (vibration à chaque but et à la fin),
-  `@expo/vector-icons` (icônes). Tests : `jest-expo`, `@testing-library/react-native`,
+  `expo-audio` (sons), `expo-notifications` (alerte de fin écran éteint, locale uniquement),
+  `@expo/vector-icons` (icônes). Aucune autorisation micro : elle est explicitement retirée. Tests : `jest-expo`, `@testing-library/react-native`,
   `better-sqlite3`.
 
 ## Limitations connues
 
-- **Pas d'alerte quand le match se termine en arrière-plan** : si l'application est en arrière-plan
-  au moment du zéro, le match est bien clôturé à la bonne heure, mais le téléphone ne sonne pas.
-  On le découvre en revenant dans l'app. Une notification locale (`expo-notifications`) pourrait
-  être ajoutée.
+- **Alerte de fin écran éteint : deux autorisations** : les notifications (demandées au premier
+  match) et, sur Android 12 et plus, « Alarmes et rappels » (bouton dans Réglages, refusée par
+  défaut sur Android 14 et plus). Sans cette dernière, Android peut retarder l'alerte : sur
+  l'émulateur, elle est arrivée 35 s après la fin. Avec elle, elle est arrivée à l'heure exacte. En
+  mode silencieux ou « Ne pas déranger », le téléphone peut ne pas sonner.
+- **Son de l'alerte écran éteint fixe** : c'est toujours le sifflet final, car Android fixe le son
+  d'une notification une fois pour toutes. Le son choisi pour les buts ne joue qu'application
+  ouverte. Dans Expo Go, l'alerte utilise le son de notification par défaut du téléphone.
+- **Sons synthétiques** : ils sont fabriqués par un script, pas enregistrés. Pour de vrais
+  bruitages (foule, commentateur), il faut ajouter des fichiers libres de droits dans
+  `assets/sounds/` et les déclarer dans `src/features/feedback/sounds.ts`.
 - **Heure du téléphone** : le chrono s'appuie sur l'horloge du téléphone. Changer l'heure du
   téléphone en plein match fausse le temps de jeu.
 - **iOS non vérifié** : le code n'utilise que des API compatibles Android et iOS, mais

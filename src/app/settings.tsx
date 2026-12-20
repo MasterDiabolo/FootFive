@@ -1,19 +1,28 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useState, type ComponentProps } from 'react';
+import { Linking, Platform, View } from 'react-native';
 
 import type { ThemePreference } from '@/domain/appearance';
+import { GOAL_SOUNDS, type GoalSoundChoice } from '@/domain/sounds';
+import { previewGoalSound } from '@/features/feedback/feedback';
+import {
+  getAlertPermission,
+  hasExactAlarms,
+  requestAlertPermission,
+  requestExactAlarms,
+  type AlertPermission,
+} from '@/features/feedback/matchEndAlert';
+import { usePreferences } from '@/features/settings/PreferencesContext';
+import { RadioRow, SettingsGroup, StatusRow, SwitchRow } from '@/features/settings/SettingsRows';
+import { useAppForeground } from '@/hooks/useAppForeground';
 import { Screen } from '@/ui/Screen';
 import { Muted, SectionTitle } from '@/ui/Text';
-import { radius, spacing, touch } from '@/ui/theme';
+import { spacing } from '@/ui/theme';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
 
-const OPTIONS: {
-  value: ThemePreference;
-  label: string;
-  description: string;
-  icon: ComponentProps<typeof Ionicons>['name'];
-}[] = [
+type IconName = ComponentProps<typeof Ionicons>['name'];
+
+const THEME_OPTIONS: { value: ThemePreference; label: string; description: string; icon: IconName }[] = [
   {
     value: 'dark',
     label: 'Sombre',
@@ -29,83 +38,151 @@ const OPTIONS: {
   },
 ];
 
+const GOAL_SOUND_OPTIONS: { value: GoalSoundChoice; label: string; description?: string; icon: IconName }[] =
+  [
+    ...GOAL_SOUNDS.map((s) => ({ value: s.id, label: s.label, icon: 'musical-note' as IconName })),
+    { value: 'random', label: 'Aléatoire', description: 'Un son différent à chaque but.', icon: 'shuffle' },
+    { value: 'none', label: 'Aucun son', icon: 'volume-mute' },
+  ];
+
 export default function SettingsScreen() {
   const styles = useStyles();
-  const { colors, preference, setPreference } = useTheme();
+  const { preference, setPreference } = useTheme();
+  const { sounds, updateSounds } = usePreferences();
+
+  const chooseGoalSound = (value: GoalSoundChoice) => {
+    updateSounds({ goalSound: value });
+    if (value !== 'random' && value !== 'none') previewGoalSound(value);
+  };
 
   return (
     <Screen>
-      <SectionTitle>Apparence</SectionTitle>
-      <View style={styles.group} accessibilityRole="radiogroup">
-        {OPTIONS.map((option, i) => {
-          const selected = option.value === preference;
-          return (
-            <Pressable
+      <View style={styles.section}>
+        <SectionTitle>Apparence</SectionTitle>
+        <SettingsGroup radio>
+          {THEME_OPTIONS.map((option, i) => (
+            <RadioRow
               key={option.value}
+              first={i === 0}
+              label={option.label}
+              description={option.description}
+              icon={option.icon}
+              selected={option.value === preference}
               onPress={() => setPreference(option.value)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected, checked: selected }}
-              accessibilityLabel={option.label}
-              accessibilityHint={option.description}
               testID={`theme-${option.value}`}
-              style={({ pressed }) => [
-                styles.option,
-                i > 0 && styles.separator,
-                pressed && { backgroundColor: colors.surfaceRaised },
-              ]}
-            >
-              <View style={[styles.icon, selected && styles.iconSelected]}>
-                <Ionicons
-                  name={option.icon}
-                  size={22}
-                  color={selected ? colors.onPrimary : colors.textMuted}
-                />
-              </View>
-              <View style={styles.texts}>
-                <Text style={styles.label}>{option.label}</Text>
-                <Text style={styles.description}>{option.description}</Text>
-              </View>
-              <Ionicons
-                name={selected ? 'checkmark-circle' : 'ellipse-outline'}
-                size={26}
-                color={selected ? colors.primaryText : colors.textFaint}
-              />
-            </Pressable>
-          );
-        })}
+            />
+          ))}
+        </SettingsGroup>
+        <Muted>Le mode sombre est utilisé par défaut. Ton choix est conservé sur ce téléphone.</Muted>
       </View>
-      <Muted>Le mode sombre est utilisé par défaut. Ton choix est conservé sur ce téléphone.</Muted>
+
+      <View style={styles.section}>
+        <SectionTitle>Son du but</SectionTitle>
+        <SettingsGroup radio>
+          {GOAL_SOUND_OPTIONS.map((option, i) => (
+            <RadioRow
+              key={option.value}
+              first={i === 0}
+              label={option.label}
+              description={option.description}
+              icon={option.icon}
+              selected={option.value === sounds.goalSound}
+              onPress={() => chooseGoalSound(option.value)}
+              testID={`goal-sound-${option.value}`}
+            />
+          ))}
+        </SettingsGroup>
+        <Muted>Touche un son pour l’écouter. Le volume suit le volume multimédia du téléphone.</Muted>
+      </View>
+
+      <View style={styles.section}>
+        <SectionTitle>Fin de match et vibrations</SectionTitle>
+        <SettingsGroup>
+          <SwitchRow
+            first
+            label="Sifflet de fin de match"
+            description="Joué quand le chrono atteint zéro, même écran éteint."
+            icon="megaphone"
+            value={sounds.endWhistle}
+            onChange={(endWhistle) => updateSounds({ endWhistle })}
+            testID="end-whistle"
+          />
+          <SwitchRow
+            label="Vibrations"
+            description="À chaque but et à la fin du match."
+            icon="phone-portrait"
+            value={sounds.vibrations}
+            onChange={(vibrations) => updateSounds({ vibrations })}
+            testID="vibrations"
+          />
+        </SettingsGroup>
+        {sounds.endWhistle || sounds.vibrations ? <AlertStatus /> : null}
+      </View>
     </Screen>
   );
 }
 
-const useStyles = createThemedStyles((colors) => ({
-  group: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: touch.large + 12,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  separator: { borderTopWidth: 1, borderTopColor: colors.border },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceRaised,
-  },
-  iconSelected: { backgroundColor: colors.primary },
-  texts: { flex: 1, gap: 2 },
-  label: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  description: { color: colors.textMuted, fontSize: 13 },
+/** Autorisations nécessaires pour prévenir de la fin du match quand l'écran est éteint. */
+function AlertStatus() {
+  const styles = useStyles();
+  const [permission, setPermission] = useState<AlertPermission | null>(null);
+  const [exact, setExact] = useState<boolean | null>(null);
+
+  const reload = useCallback(() => {
+    getAlertPermission().then(setPermission);
+    hasExactAlarms().then(setExact);
+  }, []);
+  useEffect(reload, [reload]);
+  useAppForeground(reload); // retour depuis les réglages du téléphone
+
+  if (permission === null || exact === null) return null;
+
+  const allowNotifications = async () => {
+    if (permission === 'denied') await Linking.openSettings();
+    else setPermission(await requestAlertPermission());
+  };
+
+  return (
+    <View style={styles.status}>
+      <Muted>Pour être prévenu écran éteint, Five a besoin de :</Muted>
+      <SettingsGroup>
+        <StatusRow
+          first
+          label="Notifications"
+          description={
+            permission === 'granted'
+              ? 'Autorisées.'
+              : permission === 'denied'
+                ? 'Refusées. À autoriser dans les réglages du téléphone.'
+                : 'Pas encore autorisées.'
+          }
+          icon="notifications"
+          ok={permission === 'granted'}
+          actionLabel={permission === 'denied' ? 'Ouvrir' : 'Autoriser'}
+          onAction={allowNotifications}
+          testID="alert-notifications"
+        />
+        {Platform.OS === 'android' ? (
+          <StatusRow
+            label="Heure exacte"
+            description={
+              exact
+                ? 'Autorisée : l’alerte sonne pile à la fin.'
+                : 'Sans elle, l’alerte peut arriver avec du retard. Réglage « Alarmes et rappels ».'
+            }
+            icon="alarm"
+            ok={exact}
+            actionLabel="Autoriser"
+            onAction={async () => setExact(await requestExactAlarms())}
+            testID="alert-exact"
+          />
+        ) : null}
+      </SettingsGroup>
+    </View>
+  );
+}
+
+const useStyles = createThemedStyles(() => ({
+  section: { gap: spacing.md, marginBottom: spacing.xl },
+  status: { gap: spacing.sm, marginTop: spacing.sm },
 }));

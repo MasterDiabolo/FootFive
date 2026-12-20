@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import * as clock from '@/domain/clock';
@@ -12,13 +11,13 @@ import {
   pauseMatch,
   resumeMatch,
 } from '@/data/matchRepository';
+import { goalPressedFeedback, goalRecordedFeedback, matchEndFeedback } from '@/features/feedback/feedback';
+import { syncMatchEndAlert } from '@/features/feedback/matchEndAlert';
+import { preloadSounds } from '@/features/feedback/sounds';
+import { usePreferences } from '@/features/settings/PreferencesContext';
 import { useAppForeground } from '@/hooks/useAppForeground';
 import { useDb } from '@/hooks/DbContext';
 import { useNow } from '@/hooks/useNow';
-
-const haptic = (fn: () => Promise<void>) => {
-  fn().catch(() => undefined); // le retour haptique est un confort : une erreur ne doit rien bloquer
-};
 
 /**
  * État et actions de l'écran de match. La base SQLite est la source de vérité :
@@ -26,6 +25,7 @@ const haptic = (fn: () => Promise<void>) => {
  */
 export function useLiveMatch(matchId: string) {
   const db = useDb();
+  const { sounds } = usePreferences();
 
   const load = useCallback((): MatchDetails | undefined => {
     if (!getMatchDetails(db, matchId)) return undefined;
@@ -40,6 +40,17 @@ export function useLiveMatch(matchId: string) {
   const running = match?.status === 'running';
   const now = useNow(running);
 
+  useEffect(() => {
+    preloadSounds(['horn', 'whistle', 'fanfare', 'bell', 'buzzer', 'arcade', 'final']);
+  }, []);
+
+  // Alerte de fin écran éteint : reprogrammée à chaque changement (lancement, pause, reprise,
+  // but, fin). Elle porte le score, d'où la dépendance aux buts.
+  const { endWhistle, vibrations } = sounds;
+  useEffect(() => {
+    syncMatchEndAlert(details, { endWhistle, vibrations });
+  }, [details, endWhistle, vibrations]);
+
   // Retour au premier plan (écran rallumé, application rouverte) : on relit l'état et on recalcule.
   useAppForeground(refresh);
 
@@ -51,12 +62,14 @@ export function useLiveMatch(matchId: string) {
     const timer = setTimeout(
       () => {
         refresh();
-        haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
+        // Minuteur retardé par la mise en veille : la notification a déjà prévenu, pas de doublon
+        // au retour dans l'application.
+        if (Date.now() - expiry < 2000) matchEndFeedback(sounds);
       },
       Math.max(0, expiry - Date.now()),
     );
     return () => clearTimeout(timer);
-  }, [expiry, refresh]);
+  }, [expiry, refresh, sounds]);
 
   const derived = useMemo(() => {
     if (!details) return undefined;
@@ -83,19 +96,19 @@ export function useLiveMatch(matchId: string) {
       finish: () => {
         finishMatchManually(db, matchId, Date.now());
         refresh();
-        haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
+        matchEndFeedback(sounds);
       },
       /** À appeler au moment même de l'appui sur BUT. null si le match est terminé. */
       captureGoal: (): GoalCapture | null => {
         const capture = captureGoalMoment(db, matchId, Date.now());
         if (!capture) refresh();
-        else haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
+        else goalPressedFeedback(sounds);
         return capture;
       },
       addGoal: (capture: GoalCapture, playerId: string, team: TeamSide) => {
         try {
           addGoal(db, { matchId, playerId, team, ...capture }, Date.now());
-          haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+          goalRecordedFeedback(sounds);
         } finally {
           refresh();
         }
@@ -109,7 +122,7 @@ export function useLiveMatch(matchId: string) {
         refresh();
       },
     }),
-    [db, matchId, refresh],
+    [db, matchId, refresh, sounds],
   );
 
   return { details, derived, actions, refresh };

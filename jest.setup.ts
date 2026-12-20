@@ -2,3 +2,37 @@
 jest.mock('@/data/ids', () => ({
   newId: () => require('node:crypto').randomUUID(),
 }));
+
+// Sons : aucun lecteur audio hors appareil. Les tests vérifient quels sons sont demandés.
+jest.mock('@/features/feedback/sounds', () => ({
+  playSound: jest.fn(),
+  preloadSounds: jest.fn(),
+}));
+
+// Notifications locales : fausse implémentation en mémoire (programmées, annulées, autorisations).
+jest.mock('expo-notifications', () => {
+  const scheduled = new Map<string, { identifier: string; trigger: { date: number } }>();
+  const granted = { granted: true, canAskAgain: true, status: 'granted' };
+  return {
+    __scheduled: scheduled,
+    setNotificationHandler: jest.fn(),
+    setNotificationChannelAsync: jest.fn(async () => null),
+    getPermissionsAsync: jest.fn(async () => granted),
+    requestPermissionsAsync: jest.fn(async () => granted),
+    getExactAlarmPermissionsAsync: jest.fn(async () => granted),
+    requestExactAlarmPermissionsAsync: jest.fn(async () => granted),
+    getAllScheduledNotificationsAsync: jest.fn(async () => [...scheduled.values()]),
+    cancelScheduledNotificationAsync: jest.fn(async (id: string) => {
+      scheduled.delete(id);
+    }),
+    scheduleNotificationAsync: jest.fn(async (request: { identifier: string; trigger: { date: number } }) => {
+      scheduled.set(request.identifier, request);
+      return request.identifier;
+    }),
+    dismissNotificationAsync: jest.fn(async () => undefined),
+    AndroidImportance: { HIGH: 4, MAX: 5 },
+    AndroidNotificationVisibility: { PUBLIC: 1 },
+    AndroidNotificationPriority: { MAX: 'max' },
+    SchedulableTriggerInputTypes: { DATE: 'date' },
+  };
+});

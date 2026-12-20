@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import {
@@ -10,7 +11,9 @@ import {
   increaseDuration,
 } from '@/domain/duration';
 import { createMatch } from '@/data/matchRepository';
+import { requestAlertPermission } from '@/features/feedback/matchEndAlert';
 import { useDraft } from '@/features/newMatch/DraftContext';
+import { usePreferences } from '@/features/settings/PreferencesContext';
 import { useDb } from '@/hooks/DbContext';
 import { AppButton } from '@/ui/AppButton';
 import { showError } from '@/ui/confirm';
@@ -25,9 +28,16 @@ export default function DurationScreen() {
   const db = useDb();
   const { draft, setDraft, resetDraft } = useDraft();
   const minutes = draft.durationMinutes;
+  const { sounds } = usePreferences();
+  const [launching, setLaunching] = useState(false);
 
-  const launch = () => {
+  const launch = async () => {
+    if (launching) return;
+    setLaunching(true);
     try {
+      // Au premier match, Android demande l'autorisation d'afficher l'alerte de fin (écran
+      // éteint). On attend la réponse avant le coup d'envoi pour ne pas entamer le chrono.
+      if (sounds.endWhistle || sounds.vibrations) await requestAlertPermission();
       const match = createMatch(
         db,
         {
@@ -44,6 +54,8 @@ export default function DurationScreen() {
       router.push(`/match/${match.id}`);
     } catch (e) {
       showError(e);
+    } finally {
+      setLaunching(false);
     }
   };
 
@@ -51,7 +63,14 @@ export default function DurationScreen() {
     <Screen
       scroll={false}
       footer={
-        <AppButton label="LANCER LE MATCH" icon="play" size="lg" onPress={launch} testID="launch-match" />
+        <AppButton
+          label="LANCER LE MATCH"
+          icon="play"
+          size="lg"
+          onPress={launch}
+          disabled={launching}
+          testID="launch-match"
+        />
       }
     >
       <View style={styles.center}>

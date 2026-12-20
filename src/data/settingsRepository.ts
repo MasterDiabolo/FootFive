@@ -1,4 +1,11 @@
 import { parseThemePreference, type ThemePreference } from '@/domain/appearance';
+import {
+  DEFAULT_SOUND_PREFERENCES,
+  formatFlag,
+  parseFlag,
+  parseGoalSound,
+  type SoundPreferences,
+} from '@/domain/sounds';
 
 import type { Db } from './db';
 
@@ -20,3 +27,23 @@ export const getThemePreference = (db: Db): ThemePreference =>
 
 export const setThemePreference = (db: Db, preference: ThemePreference) =>
   setSetting(db, THEME_KEY, preference);
+
+const SOUND_KEYS = { goalSound: 'goalSound', endWhistle: 'endWhistle', vibrations: 'vibrations' } as const;
+
+export function getSoundPreferences(db: Db): SoundPreferences {
+  return {
+    goalSound: parseGoalSound(getSetting(db, SOUND_KEYS.goalSound)),
+    endWhistle: parseFlag(getSetting(db, SOUND_KEYS.endWhistle), DEFAULT_SOUND_PREFERENCES.endWhistle),
+    vibrations: parseFlag(getSetting(db, SOUND_KEYS.vibrations), DEFAULT_SOUND_PREFERENCES.vibrations),
+  };
+}
+
+export function setSoundPreferences(db: Db, changes: Partial<SoundPreferences>): void {
+  db.transaction(() => {
+    if (changes.goalSound !== undefined) setSetting(db, SOUND_KEYS.goalSound, changes.goalSound);
+    if (changes.endWhistle !== undefined)
+      setSetting(db, SOUND_KEYS.endWhistle, formatFlag(changes.endWhistle));
+    if (changes.vibrations !== undefined)
+      setSetting(db, SOUND_KEYS.vibrations, formatFlag(changes.vibrations));
+  });
+}

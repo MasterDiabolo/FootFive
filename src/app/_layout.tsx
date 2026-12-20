@@ -7,6 +7,7 @@ import type { ThemePreference } from '@/domain/appearance';
 import { getDb } from '@/data/expoDb';
 import { getThemePreference, setThemePreference } from '@/data/settingsRepository';
 import { DraftProvider } from '@/features/newMatch/DraftContext';
+import { PreferencesProvider } from '@/features/settings/PreferencesContext';
 import { DbProvider } from '@/hooks/DbContext';
 import { ThemeProvider, useTheme } from '@/ui/ThemeContext';
 
@@ -21,9 +22,11 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <DbProvider db={db}>
         <ThemeProvider initialPreference={initialPreference} onPreferenceChange={savePreference}>
-          <DraftProvider>
-            <AppStack />
-          </DraftProvider>
+          <PreferencesProvider>
+            <DraftProvider>
+              <AppStack />
+            </DraftProvider>
+          </PreferencesProvider>
         </ThemeProvider>
       </DbProvider>
     </SafeAreaProvider>
