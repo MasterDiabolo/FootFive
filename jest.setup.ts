@@ -43,3 +43,12 @@ jest.mock('expo-brightness', () => ({
   setBrightnessAsync: jest.fn(async () => undefined),
   restoreSystemBrightnessAsync: jest.fn(async () => undefined),
 }));
+
+// Partage en image : la capture et le menu de partage sont natifs ; on vérifie les demandes faites.
+jest.mock('react-native-view-shot', () => ({
+  captureRef: jest.fn(async () => 'file:///cache/five-capture.png'),
+}));
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  shareAsync: jest.fn(async () => undefined),
+}));

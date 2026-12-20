@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import * as clock from '@/domain/clock';
 import { formatMinute } from '@/domain/minute';
-import { buildShareText, formatMatchDate } from '@/domain/shareText';
+import { formatMatchDate } from '@/domain/shareText';
 import { buildTimeline, rankScorers, summarizeMatch } from '@/domain/stats';
 import { getMatchDetails, initialDurationMinutes } from '@/data/matchRepository';
 import { ScoreHeader } from '@/features/liveMatch/ScoreHeader';
@@ -14,7 +14,6 @@ import { useDraft } from '@/features/newMatch/DraftContext';
 import { useDb } from '@/hooks/DbContext';
 import { AppButton } from '@/ui/AppButton';
 import { Card } from '@/ui/Card';
-import { showError } from '@/ui/confirm';
 import { EmptyState } from '@/ui/EmptyState';
 import { Screen } from '@/ui/Screen';
 import { StatTile } from '@/ui/StatTile';
@@ -55,14 +54,6 @@ export default function SummaryScreen() {
       ? 'Match nul'
       : `Victoire : ${summary.outcome === 'A' ? match.teamAName : match.teamBName}`;
 
-  const share = async () => {
-    try {
-      await Share.share({ message: buildShareText(details, played) });
-    } catch (e) {
-      showError(e);
-    }
-  };
-
   return (
     <Screen
       footer={
@@ -77,9 +68,10 @@ export default function SummaryScreen() {
           <AppButton
             label="PARTAGER"
             icon="share-social"
-            onPress={share}
+            onPress={() => router.push({ pathname: '/match/[id]/share', params: { id: match.id } })}
             style={styles.flex}
             testID="share"
+            accessibilityHint="Ouvre l’image du match, à partager ou à envoyer en texte"
           />
         </View>
       }

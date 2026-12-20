@@ -53,6 +53,7 @@ function AppStack() {
         <Stack.Screen name="new/duration" options={{ title: 'Durée du match' }} />
         <Stack.Screen name="match/[id]/index" options={{ title: 'Match en cours', gestureEnabled: false }} />
         <Stack.Screen name="match/[id]/summary" options={{ title: 'Statistiques du match' }} />
+        <Stack.Screen name="match/[id]/share" options={{ title: 'Partager le match' }} />
         <Stack.Screen name="history" options={{ title: 'Matchs précédents' }} />
         <Stack.Screen name="stats" options={{ title: 'Statistiques générales' }} />
         <Stack.Screen name="player/[id]" options={{ title: 'Fiche joueur' }} />

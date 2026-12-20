@@ -25,7 +25,7 @@ les données restent sur le téléphone, dans une base SQLite.
 | Durée | 40 min par défaut, de 5 à 120 min par tranches de 5. **Mi-temps** facultative : le chrono s'arrête tout seul à la moitié pile (sifflet, vibration, notification si l'écran est éteint), puis bouton « 2e mi-temps ». |
 | Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). **Grand tableau de score** : un panneau par équipe, à sa couleur, lisible de loin. Classement des buteurs en direct, derniers buts avec correction et annulation (confirmée). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé (au choix) et luminosité baissée au minimum après un temps sans toucher l'écran, rétablie au premier toucher. Son et vibration à chaque but, coup de sifflet final et longue vibration à la fin, **y compris écran éteint** (notification programmée pour l'heure exacte de fin). |
 | Fin du match | Score en grand. **Revanche** en un tap (mêmes joueurs, mêmes équipes, même durée, lancée tout de suite), **prolongation** de 2, 5 ou 10 min (si le match est allé au bout du temps ; les buts restent, le chrono repart), **Autres équipes** (mêmes joueurs à répartir), statistiques, accueil. |
-| Statistiques du match | Score, vainqueur, durée prévue / jouée, total de buts, participants, classement avec ex æquo au même rang, historique chronologique avec buts cumulés, partage natif. Prolongation indiquée à part. Bouton **Rejouer avec ces joueurs** (deuxième match enchaîné, équipes modifiables). |
+| Statistiques du match | Score, vainqueur, durée prévue / jouée, total de buts, participants, classement avec ex æquo au même rang, historique chronologique avec buts cumulés. **Partager** ouvre l'image du match (score, buteurs avec leurs minutes, meilleur buteur) à envoyer telle quelle, ou le résumé en texte. Prolongation indiquée à part. Bouton **Rejouer avec ces joueurs** (deuxième match enchaîné, équipes modifiables). |
 | Historique | Date, score, participants, durée, buts ; ouverture des statistiques ; suppression confirmée. |
 | Statistiques générales | Matchs, buts, moyenne par match, **meilleur buteur** (ou meilleurs, à égalité). Deux classements : **buteurs** (buts, moyenne par match) et **classement général** (victoire 3 points, nul 1, défaite 0, avec victoires-nuls-défaites et taux de victoire). Toucher un joueur ouvre sa fiche. |
 | Fiche joueur | Rang dans les deux classements, matchs joués, buts, buts par match, taux de victoire, victoires · nuls · défaites, points, record de buts sur un match, buts contre son camp, forme des 5 derniers matchs (V / N / D) et liste de ses matchs (toucher un match ouvre son récapitulatif). |
@@ -82,7 +82,7 @@ Puis :
 ## Tests
 
 ```bash
-pnpm test        # 170 tests : logique, base SQLite, parcours à l'écran
+pnpm test        # 182 tests : logique, base SQLite, parcours à l'écran
 pnpm typecheck   # vérification TypeScript
 pnpm lint        # ESLint (règles Expo + React Compiler)
 ```
@@ -220,6 +220,8 @@ src/
     feedback/               Lecture des sons (expo-audio), vibrations, notification de fin
                             (expo-notifications)
     screen/                 Baisse de la luminosité sans toucher l'écran (expo-brightness)
+    share/                  Carte du match et partage en image (react-native-view-shot,
+                            expo-sharing)
     settings/               Réglages partagés par l'application, lignes de l'écran Réglages
   hooks/                    Accès à la base, horloge d'affichage, retour au premier plan
   ui/                       Composants réutilisables, palettes sombre et claire (theme.ts),
@@ -297,7 +299,9 @@ minuteur est programmé pour l'instant précis de la fin.
 - **Dépendances ajoutées** : `expo-sqlite` (stockage), `expo-crypto` (UUID), `expo-keep-awake`
   (écran allumé pendant le match), `expo-haptics` (vibration à chaque but et à la fin),
   `expo-audio` (sons), `expo-notifications` (alerte de fin écran éteint, locale uniquement),
-  `expo-brightness` (luminosité baissée pendant le match),
+  `expo-brightness` (luminosité baissée pendant le match), `react-native-view-shot` et
+  `expo-sharing` (partage de l'image du match ; le module de partage de React Native ne sait
+  envoyer que du texte sur Android),
   `@expo/vector-icons` (icônes). Aucune autorisation micro : elle est explicitement retirée. Tests : `jest-expo`, `@testing-library/react-native`,
   `better-sqlite3`.
 
