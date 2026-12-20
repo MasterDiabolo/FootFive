@@ -23,11 +23,11 @@ les données restent sur le téléphone, dans une base SQLite.
 | Accueil | Nouveau match, matchs précédents, statistiques générales. Bandeau « Reprendre le match en cours » si un match n'est pas terminé. Roue dentée en haut à gauche pour ouvrir les réglages. |
 | Joueurs | Ajout par surnom (vide et doublons refusés, casse et accents ignorés), modification, suppression, suggestions des joueurs déjà connus, deux équipes renommables, changement d'équipe d'un joueur, mélange aléatoire équilibré. Au moins 2 joueurs et 1 joueur par équipe. |
 | Durée | 40 min par défaut, de 5 à 120 min par tranches de 5. |
-| Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). Score des équipes, classement des buteurs en direct, derniers buts avec correction et annulation (confirmée). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé. Son et vibration à chaque but, coup de sifflet final et longue vibration à la fin, **y compris écran éteint** (notification programmée pour l'heure exacte de fin). |
+| Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). Score des équipes, classement des buteurs en direct, derniers buts avec correction et annulation (confirmée). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé (au choix) et luminosité baissée au minimum après un temps sans toucher l'écran, rétablie au premier toucher. Son et vibration à chaque but, coup de sifflet final et longue vibration à la fin, **y compris écran éteint** (notification programmée pour l'heure exacte de fin). |
 | Statistiques du match | Score, vainqueur, durée prévue / jouée, total de buts, participants, classement avec ex æquo au même rang, historique chronologique avec buts cumulés, partage natif. |
 | Historique | Date, score, participants, durée, buts ; ouverture des statistiques ; suppression confirmée. |
 | Statistiques générales | Matchs, buts, moyenne par match, classement des buteurs de tous les temps avec matchs joués et victoires. |
-| Réglages | Apparence : **Sombre** (par défaut), **Clair** (plus lisible en plein soleil) ou **Automatique** (suit le mode clair / sombre du téléphone, y compris quand il change en cours d'utilisation). Son du but : 6 sons au choix (on l'écoute en le touchant), **Aléatoire** (un son différent à chaque but) ou **Aucun son**. Sifflet de fin de match et vibrations activables. État des autorisations nécessaires à l'alerte écran éteint, avec un bouton pour les donner. Tout est conservé dans la base. |
+| Réglages | Apparence : **Sombre** (par défaut), **Clair** (plus lisible en plein soleil) ou **Automatique** (suit le mode clair / sombre du téléphone, y compris quand il change en cours d'utilisation). Son du but : 6 sons au choix (on l'écoute en le touchant), **Aléatoire** (un son différent à chaque but) ou **Aucun son**. Sifflet de fin de match et vibrations activables. Écran pendant le match : garder l'écran allumé (oui par défaut) et baisser la luminosité après 30 s, 1 min (par défaut), 2 min sans toucher l'écran, ou jamais. État des autorisations nécessaires à l'alerte écran éteint, avec un bouton pour les donner. Tout est conservé dans la base. |
 
 Règles de comptage :
 
@@ -80,7 +80,7 @@ Puis :
 ## Tests
 
 ```bash
-pnpm test        # 115 tests : logique, base SQLite, parcours à l'écran
+pnpm test        # 124 tests : logique, base SQLite, parcours à l'écran
 pnpm typecheck   # vérification TypeScript
 pnpm lint        # ESLint (règles Expo + React Compiler)
 ```
@@ -186,7 +186,7 @@ src/
     match/[id]/summary.tsx  Statistiques du match
     history.tsx             Matchs précédents
     stats.tsx               Statistiques générales
-    settings.tsx            Réglages (apparence, sons, vibrations)
+    settings.tsx            Réglages (apparence, sons, vibrations, écran)
   domain/                   Logique métier pure (aucune dépendance à React ou SQLite)
     clock.ts                Chronomètre par horodatages, formatage MM:SS
     minute.ts               Minute de jeu
@@ -198,6 +198,7 @@ src/
     appearance.ts           Choix du thème : sombre, clair ou automatique
     sounds.ts               Sons proposés, réglages, tirage aléatoire sans répétition
     matchEndAlert.ts        Ce qu'il faut programmer pour l'alerte de fin (heure, canal, texte)
+    screen.ts               Écran pendant le match : maintien allumé, délai de baisse de luminosité
     types.ts                Modèles : Match, Player, MatchPlayer, Goal
   data/                     Persistance SQLite
     db.ts                   Interface d'accès (synchrone)
@@ -207,12 +208,13 @@ src/
     matchRepository.ts      Matchs : création, pause, reprise, fin, liste, suppression
     goalRepository.ts       Buts : capture de l'instant, ajout, correction, suppression
     statsRepository.ts      Statistiques cumulées
-    settingsRepository.ts   Réglages (clé / valeur) : thème, sons, vibrations
+    settingsRepository.ts   Réglages (clé / valeur) : thème, sons, vibrations, écran
   features/                 Composants et hooks propres à un écran
     newMatch/               Brouillon du match (joueurs, équipes, durée)
     liveMatch/              useLiveMatch, saisie du but, tableau, liste des buts
     feedback/               Lecture des sons (expo-audio), vibrations, notification de fin
                             (expo-notifications)
+    screen/                 Baisse de la luminosité sans toucher l'écran (expo-brightness)
     settings/               Réglages partagés par l'application, lignes de l'écran Réglages
   hooks/                    Accès à la base, horloge d'affichage, retour au premier plan
   ui/                       Composants réutilisables, palettes sombre et claire (theme.ts),
@@ -277,9 +279,14 @@ minuteur est programmé pour l'instant précis de la fin.
   est donc confiée au système : une notification locale est programmée pour l'heure exacte de fin,
   et reprogrammée à chaque pause, reprise ou but (elle affiche le score). Application à l'écran,
   cette notification est masquée et c'est l'application qui siffle, pour éviter un doublon.
+- **Luminosité baissée sans autorisation** : seule la luminosité de la fenêtre de l'application
+  est changée, pas le réglage du téléphone. Android n'exige alors aucune autorisation, et la
+  luminosité habituelle revient d'elle-même dès qu'on quitte l'application. L'autorisation
+  « Modifier les paramètres système » qu'ajoute `expo-brightness` est explicitement retirée.
 - **Dépendances ajoutées** : `expo-sqlite` (stockage), `expo-crypto` (UUID), `expo-keep-awake`
   (écran allumé pendant le match), `expo-haptics` (vibration à chaque but et à la fin),
   `expo-audio` (sons), `expo-notifications` (alerte de fin écran éteint, locale uniquement),
+  `expo-brightness` (luminosité baissée pendant le match),
   `@expo/vector-icons` (icônes). Aucune autorisation micro : elle est explicitement retirée. Tests : `jest-expo`, `@testing-library/react-native`,
   `better-sqlite3`.
 
@@ -296,6 +303,11 @@ minuteur est programmé pour l'instant précis de la fin.
 - **Sons synthétiques** : ils sont fabriqués par un script, pas enregistrés. Pour de vrais
   bruitages (foule, commentateur), il faut ajouter des fichiers libres de droits dans
   `assets/sounds/` et les déclarer dans `src/features/feedback/sounds.ts`.
+- **Luminosité pendant une fenêtre de confirmation** : les fenêtres du système (« Terminer le
+  match ? », « Annuler ce but ? ») ne comptent pas comme un toucher. Laissées ouvertes plus
+  longtemps que le délai choisi, l'écran baisse. Il revient au toucher suivant.
+- **Écran allumé dans Expo Go** : en développement, Expo garde toujours l'écran allumé. Le réglage
+  « Garder l'écran allumé » ne se vérifie que dans l'APK.
 - **Heure du téléphone** : le chrono s'appuie sur l'horloge du téléphone. Changer l'heure du
   téléphone en plein match fausse le temps de jeu.
 - **iOS non vérifié** : le code n'utilise que des API compatibles Android et iOS, mais

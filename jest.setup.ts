@@ -36,3 +36,10 @@ jest.mock('expo-notifications', () => {
     SchedulableTriggerInputTypes: { DATE: 'date' },
   };
 });
+
+// Luminosité : on vérifie seulement les demandes faites au module.
+jest.mock('expo-brightness', () => ({
+  getBrightnessAsync: jest.fn(async () => 0.8),
+  setBrightnessAsync: jest.fn(async () => undefined),
+  restoreSystemBrightnessAsync: jest.fn(async () => undefined),
+}));

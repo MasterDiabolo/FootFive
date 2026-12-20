@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import type { ThemePreference } from '@/domain/appearance';
+import { DIM_DELAYS, dimDelayLabel } from '@/domain/screen';
 import { GOAL_SOUNDS, type GoalSoundChoice } from '@/domain/sounds';
 import { previewGoalSound } from '@/features/feedback/feedback';
 import {
@@ -48,7 +49,7 @@ const GOAL_SOUND_OPTIONS: { value: GoalSoundChoice; label: string; description?:
 export default function SettingsScreen() {
   const styles = useStyles();
   const { preference, setPreference } = useTheme();
-  const { sounds, updateSounds } = usePreferences();
+  const { sounds, updateSounds, screen, updateScreen } = usePreferences();
 
   const chooseGoalSound = (value: GoalSoundChoice) => {
     updateSounds({ goalSound: value });
@@ -117,6 +118,45 @@ export default function SettingsScreen() {
           />
         </SettingsGroup>
         {sounds.endWhistle || sounds.vibrations ? <AlertStatus /> : null}
+      </View>
+
+      <View style={styles.section}>
+        <SectionTitle>Écran pendant le match</SectionTitle>
+        <SettingsGroup>
+          <SwitchRow
+            first
+            label="Garder l’écran allumé"
+            description="L’écran ne se met pas en veille tant que le match n’est pas terminé."
+            icon="sunny"
+            value={screen.keepAwake}
+            onChange={(keepAwake) => updateScreen({ keepAwake })}
+            testID="keep-awake"
+          />
+        </SettingsGroup>
+        {screen.keepAwake ? (
+          <>
+            <Muted>Baisser la luminosité pour économiser la batterie :</Muted>
+            <SettingsGroup radio>
+              {DIM_DELAYS.map((delay, i) => (
+                <RadioRow
+                  key={delay}
+                  first={i === 0}
+                  label={dimDelayLabel(delay)}
+                  icon={delay === 0 ? 'sunny-outline' : 'contrast'}
+                  selected={screen.dimAfterSec === delay}
+                  onPress={() => updateScreen({ dimAfterSec: delay })}
+                  testID={`dim-${delay}`}
+                />
+              ))}
+            </SettingsGroup>
+            <Muted>
+              La luminosité passe au minimum, puis revient dès que tu touches l’écran. Ce toucher compte
+              normalement : un appui sur BUT enregistre bien le but.
+            </Muted>
+          </>
+        ) : (
+          <Muted>L’écran s’éteindra selon le réglage de veille du téléphone.</Muted>
+        )}
       </View>
     </Screen>
   );

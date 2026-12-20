@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatElapsed, formatRemaining } from '@/domain/clock';
 import { formatMinute, goalMinuteLabel } from '@/domain/minute';
+import { dimDelayMs } from '@/domain/screen';
 import type { TimelineRow } from '@/domain/stats';
 import type { GoalCapture } from '@/data/goalRepository';
 import { GoalList } from '@/features/liveMatch/GoalList';
@@ -13,6 +14,8 @@ import { GoalSheet } from '@/features/liveMatch/GoalSheet';
 import { Scoreboard } from '@/features/liveMatch/Scoreboard';
 import { ScoreHeader } from '@/features/liveMatch/ScoreHeader';
 import { useLiveMatch } from '@/features/liveMatch/useLiveMatch';
+import { useAutoDim } from '@/features/screen/useAutoDim';
+import { usePreferences } from '@/features/settings/PreferencesContext';
 import { AppButton } from '@/ui/AppButton';
 import { confirm, showError } from '@/ui/confirm';
 import { EmptyState } from '@/ui/EmptyState';
@@ -34,6 +37,10 @@ export default function LiveMatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { details, derived, actions } = useLiveMatch(id);
   const [sheet, setSheet] = useState<SheetState>(null);
+  const { screen } = usePreferences();
+  const over = !details || details.match.status === 'finished';
+  // Pas de baisse de luminosité pendant le choix du buteur (la fenêtre de choix capte les touchers).
+  const onTouch = useAutoDim(sheet === null ? dimDelayMs(screen, over) : null);
 
   if (!details || !derived) {
     return (
@@ -116,8 +123,13 @@ export default function LiveMatchScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
-      {finished ? null : <KeepAwake />}
+    <SafeAreaView
+      style={styles.safe}
+      edges={['bottom', 'left', 'right']}
+      onTouchStart={onTouch}
+      testID="live-screen"
+    >
+      {finished || !screen.keepAwake ? null : <KeepAwake />}
 
       <View style={styles.top}>
         <ScoreHeader teamNames={teamNames} score={derived.score} />

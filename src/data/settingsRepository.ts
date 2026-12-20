@@ -1,4 +1,5 @@
 import { parseThemePreference, type ThemePreference } from '@/domain/appearance';
+import { DEFAULT_SCREEN_PREFERENCES, parseDimDelay, type ScreenPreferences } from '@/domain/screen';
 import {
   DEFAULT_SOUND_PREFERENCES,
   formatFlag,
@@ -45,5 +46,22 @@ export function setSoundPreferences(db: Db, changes: Partial<SoundPreferences>):
       setSetting(db, SOUND_KEYS.endWhistle, formatFlag(changes.endWhistle));
     if (changes.vibrations !== undefined)
       setSetting(db, SOUND_KEYS.vibrations, formatFlag(changes.vibrations));
+  });
+}
+
+const SCREEN_KEYS = { keepAwake: 'keepAwake', dimAfterSec: 'dimAfterSec' } as const;
+
+export function getScreenPreferences(db: Db): ScreenPreferences {
+  return {
+    keepAwake: parseFlag(getSetting(db, SCREEN_KEYS.keepAwake), DEFAULT_SCREEN_PREFERENCES.keepAwake),
+    dimAfterSec: parseDimDelay(getSetting(db, SCREEN_KEYS.dimAfterSec)),
+  };
+}
+
+export function setScreenPreferences(db: Db, changes: Partial<ScreenPreferences>): void {
+  db.transaction(() => {
+    if (changes.keepAwake !== undefined) setSetting(db, SCREEN_KEYS.keepAwake, formatFlag(changes.keepAwake));
+    if (changes.dimAfterSec !== undefined)
+      setSetting(db, SCREEN_KEYS.dimAfterSec, String(changes.dimAfterSec));
   });
 }
