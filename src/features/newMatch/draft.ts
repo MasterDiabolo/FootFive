@@ -1,3 +1,4 @@
+import { balanceTeams } from '@/domain/balance';
 import { DURATION_DEFAULT_MIN } from '@/domain/duration';
 import { validateNickname, type NicknameError } from '@/domain/nickname';
 import { DEFAULT_TEAM_NAMES, shuffleTeams, teamForNewPlayer } from '@/domain/teams';
@@ -67,3 +68,23 @@ export function shufflePlayers(draft: Draft, random?: () => number): Draft {
   const teams = shuffleTeams(draft.players.length, random);
   return { ...draft, players: draft.players.map((p, i) => ({ ...p, team: teams[i] })) };
 }
+
+/**
+ * Équipes équilibrées selon le niveau de chaque joueur (voir domain/balance.ts).
+ * Renvoie aussi le niveau cumulé de chaque équipe, pour l'afficher.
+ */
+export function balancePlayers(
+  draft: Draft,
+  ratingOf: (nickname: string) => number,
+  random?: () => number,
+): { draft: Draft; strength: Record<TeamSide, number> } {
+  const { teams, strength } = balanceTeams(
+    draft.players.map((p) => ratingOf(p.nickname)),
+    random,
+  );
+  return { draft: { ...draft, players: draft.players.map((p, i) => ({ ...p, team: teams[i] })) }, strength };
+}
+
+/** Empreinte de la composition : sert à savoir si elle a changé depuis l'équilibrage. */
+export const lineupSignature = (draft: Draft) =>
+  draft.players.map((p) => `${p.nickname}:${p.team}`).join('|');

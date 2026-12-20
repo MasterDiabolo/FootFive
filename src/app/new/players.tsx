@@ -2,12 +2,17 @@ import { router } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { groupAverages, playerRating, strengthGap } from '@/domain/balance';
+import { formatPercent } from '@/domain/career';
 import { NICKNAME_MAX_LENGTH, nicknameErrorMessage, nicknameKey } from '@/domain/nickname';
 import { checkTeams, TEAM_NAME_MAX_LENGTH } from '@/domain/teams';
 import type { TeamSide } from '@/domain/types';
 import { listKnownPlayers } from '@/data/playerRepository';
+import { getGlobalStats } from '@/data/statsRepository';
 import {
   addPlayer,
+  balancePlayers,
+  lineupSignature,
   removePlayer,
   renamePlayer,
   shufflePlayers,
@@ -33,6 +38,20 @@ export default function PlayersScreen() {
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const known = useMemo(() => listKnownPlayers(db), [db]);
+  // Niveau de chaque joueur connu, pour « Équilibrer » (calculé une fois à l'ouverture).
+  const rating = useMemo(() => {
+    const { careers } = getGlobalStats(db);
+    const avg = groupAverages(careers);
+    const byKey = new Map(careers.map((c) => [nicknameKey(c.nickname), c]));
+    return {
+      of: (nickname: string) => playerRating(byKey.get(nicknameKey(nickname)), avg),
+      hasMatches: (nickname: string) => (byKey.get(nicknameKey(nickname))?.matches ?? 0) > 0,
+    };
+  }, [db]);
+  const [balanced, setBalanced] = useState<{
+    signature: string;
+    strength: Record<TeamSide, number>;
+  } | null>(null);
 
   const suggestions = useMemo(() => {
     const taken = new Set(draft.players.map((p) => nicknameKey(p.nickname)));
@@ -63,6 +82,15 @@ export default function PlayersScreen() {
       : !teams.ok
         ? 'Chaque équipe doit compter au moins un joueur.'
         : null;
+
+  const balance = () => {
+    const result = balancePlayers(draft, rating.of);
+    setDraft(() => result.draft);
+    setBalanced({ signature: lineupSignature(result.draft), strength: result.strength });
+  };
+  // La note d'équilibrage disparaît dès que la composition change.
+  const balanceNote = balanced && balanced.signature === lineupSignature(draft) ? balanced.strength : null;
+  const newcomers = draft.players.filter((p) => !rating.hasMatches(p.nickname)).length;
 
   const setTeamName = (side: TeamSide, name: string) =>
     setDraft((d) => ({ ...d, teamNames: { ...d.teamNames, [side]: name } }));
@@ -152,16 +180,39 @@ export default function PlayersScreen() {
           <SectionTitle testID="player-count">
             {count} participant{count > 1 ? 's' : ''}
           </SectionTitle>
-          {count >= 2 ? (
-            <Pressable
-              onPress={() => setDraft((d) => shufflePlayers(d))}
-              accessibilityRole="button"
-              style={styles.shuffle}
-            >
-              <Text style={styles.shuffleText}>🔀 Mélanger les équipes</Text>
-            </Pressable>
-          ) : null}
         </View>
+        {count >= 2 ? (
+          <View style={styles.teamActions}>
+            <AppButton
+              label="Tirage au sort"
+              icon="shuffle"
+              variant="secondary"
+              onPress={() => setDraft((d) => shufflePlayers(d))}
+              style={styles.flex}
+              testID="shuffle-teams"
+              accessibilityHint="Répartit les joueurs au hasard"
+            />
+            <AppButton
+              label="Équilibrer"
+              icon="scale-outline"
+              variant="secondary"
+              onPress={balance}
+              style={styles.flex}
+              testID="balance-teams"
+              accessibilityHint="Répartit les joueurs selon leurs statistiques"
+            />
+          </View>
+        ) : null}
+        {balanceNote ? (
+          <Muted testID="balance-note" accessibilityLiveRegion="polite">
+            Équilibré selon les stats : {formatPercent(strengthGap(balanceNote))} d’écart de niveau entre les
+            équipes.
+            {newcomers > 0
+              ? ` ${newcomers === 1 ? 'Un joueur sans match compte' : `${newcomers} joueurs sans match comptent`} pour un niveau moyen.`
+              : ''}{' '}
+            Appuie encore pour voir une autre composition aussi équilibrée, s’il y en a une.
+          </Muted>
+        ) : null}
         {count === 0 ? (
           <Muted>
             Ajoute les joueurs un par un. Touche la pastille A / B pour changer un joueur d’équipe.
@@ -223,6 +274,6 @@ const useStyles = createThemedStyles((colors) => ({
   },
   chipText: { color: colors.text, fontSize: 14, fontWeight: '600' },
   listHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  shuffle: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.sm },
-  shuffleText: { color: colors.primaryText, fontSize: 14, fontWeight: '700' },
+  flex: { flex: 1 },
+  teamActions: { flexDirection: 'row', gap: spacing.sm },
 }));

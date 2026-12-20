@@ -21,7 +21,7 @@ les données restent sur le téléphone, dans une base SQLite.
 | Écran | Ce qu'on y fait |
 |---|---|
 | Accueil | Nouveau match, matchs précédents, statistiques générales. Bandeau « Reprendre le match en cours » si un match n'est pas terminé. Roue dentée en haut à gauche pour ouvrir les réglages. |
-| Joueurs | Ajout par surnom (vide et doublons refusés, casse et accents ignorés), modification, suppression, suggestions des joueurs déjà connus, deux équipes renommables, changement d'équipe d'un joueur, mélange aléatoire équilibré. Au moins 2 joueurs et 1 joueur par équipe. |
+| Joueurs | Ajout par surnom (vide et doublons refusés, casse et accents ignorés), modification, suppression, suggestions des joueurs déjà connus, deux équipes renommables, changement d'équipe d'un joueur. **Tirage au sort** (équipes à un joueur près) ou **Équilibrer** : répartition selon les statistiques, qui affiche l'écart de niveau restant ; un nouvel appui propose une autre composition aussi équilibrée s'il y en a une. Au moins 2 joueurs et 1 joueur par équipe. |
 | Durée | 40 min par défaut, de 5 à 120 min par tranches de 5. |
 | Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). **Grand tableau de score** : un panneau par équipe, à sa couleur, lisible de loin. Classement des buteurs en direct, derniers buts avec correction et annulation (confirmée). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé (au choix) et luminosité baissée au minimum après un temps sans toucher l'écran, rétablie au premier toucher. Son et vibration à chaque but, coup de sifflet final et longue vibration à la fin, **y compris écran éteint** (notification programmée pour l'heure exacte de fin). |
 | Statistiques du match | Score, vainqueur, durée prévue / jouée, total de buts, participants, classement avec ex æquo au même rang, historique chronologique avec buts cumulés, partage natif. |
@@ -81,7 +81,7 @@ Puis :
 ## Tests
 
 ```bash
-pnpm test        # 139 tests : logique, base SQLite, parcours à l'écran
+pnpm test        # 155 tests : logique, base SQLite, parcours à l'écran
 pnpm typecheck   # vérification TypeScript
 pnpm lint        # ESLint (règles Expo + React Compiler)
 ```
@@ -195,6 +195,7 @@ src/
     duration.ts             Bornes et pas de la durée
     nickname.ts             Nettoyage, comparaison, validation des surnoms
     teams.ts                Répartition des équipes
+    balance.ts              Niveau d'un joueur, équipes équilibrées selon les stats
     stats.ts                Classement, score, historique cumulé
     career.ts               Bilan d'un joueur (V/N/D, points, moyenne, forme), classements
     shareText.ts            Texte partagé
@@ -282,6 +283,12 @@ minuteur est programmé pour l'instant précis de la fin.
   est donc confiée au système : une notification locale est programmée pour l'heure exacte de fin,
   et reprogrammée à chaque pause, reprise ou but (elle affiche le score). Application à l'écran,
   cette notification est masquée et c'est l'application qui siffle, pour éviter un doublon.
+- **Équipes équilibrées** : niveau d'un joueur = points par match (victoire 3, nul 1) + la
+  moitié de ses buts par match. Pour ne pas juger sur un ou deux matchs, ces chiffres sont tirés
+  vers la moyenne du groupe comme s'il avait joué 3 matchs moyens de plus ; un nouveau joueur a le
+  niveau moyen. Jusqu'à 16 joueurs, toutes les répartitions sont essayées et la plus juste est
+  retenue (une au hasard parmi les ex æquo). Les niveaux sont cumulés : à 5 contre 4, l'équipe
+  à 4 reçoit des joueurs plus forts.
 - **Luminosité baissée sans autorisation** : seule la luminosité de la fenêtre de l'application
   est changée, pas le réglage du téléphone. Android n'exige alors aucune autorisation, et la
   luminosité habituelle revient d'elle-même dès qu'on quitte l'application. L'autorisation
