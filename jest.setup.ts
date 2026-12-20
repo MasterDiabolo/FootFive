@@ -52,3 +52,41 @@ jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
   shareAsync: jest.fn(async () => undefined),
 }));
+
+// Fichiers : système de fichiers en mémoire, sélecteurs de fichier et de dossier simulés.
+jest.mock('expo-file-system', () => {
+  const files = new Map<string, string>();
+  const join = (parts: (string | { uri: string })[]) =>
+    parts.map((p) => (typeof p === 'string' ? p : p.uri)).join('/');
+  class File {
+    uri: string;
+    constructor(...parts: (string | { uri: string })[]) {
+      this.uri = join(parts);
+    }
+    create() {
+      files.set(this.uri, files.get(this.uri) ?? '');
+    }
+    async write(content: string) {
+      files.set(this.uri, content);
+    }
+    async text() {
+      const content = files.get(this.uri);
+      if (content === undefined) throw new Error(`Fichier absent : ${this.uri}`);
+      return content;
+    }
+    static pickFileAsync = jest.fn(async () => ({ canceled: true, result: null }));
+  }
+  class Directory {
+    uri: string;
+    constructor(uri: string) {
+      this.uri = uri;
+    }
+    createFile(name: string) {
+      const file = new File(this, name);
+      file.create();
+      return file;
+    }
+    static pickDirectoryAsync = jest.fn(async () => new Directory('content://dossier'));
+  }
+  return { __files: files, File, Directory, Paths: { cache: new Directory('file:///cache') } };
+});

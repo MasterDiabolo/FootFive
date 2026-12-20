@@ -30,6 +30,7 @@ les données restent sur le téléphone, dans une base SQLite.
 | Statistiques générales | Matchs, buts, moyenne par match, **meilleur buteur** (ou meilleurs, à égalité). Deux classements : **buteurs** (buts, moyenne par match) et **classement général** (victoire 3 points, nul 1, défaite 0, avec victoires-nuls-défaites et taux de victoire). Toucher un joueur ouvre sa fiche. |
 | Fiche joueur | Rang dans les deux classements, matchs joués, buts, buts par match, taux de victoire, victoires · nuls · défaites, points, record de buts sur un match, buts contre son camp, forme des 5 derniers matchs (V / N / D) et liste de ses matchs (toucher un match ouvre son récapitulatif). |
 | Réglages | Apparence : **Sombre** (par défaut), **Clair** (plus lisible en plein soleil) ou **Automatique** (suit le mode clair / sombre du téléphone, y compris quand il change en cours d'utilisation). Son du but : 6 sons au choix (on l'écoute en le touchant), **Aléatoire** (un son différent à chaque but) ou **Aucun son**. Sifflet de fin de match et vibrations activables. Écran pendant le match : garder l'écran allumé (oui par défaut) et baisser la luminosité après 30 s, 1 min (par défaut), 2 min sans toucher l'écran, ou jamais. État des autorisations nécessaires à l'alerte écran éteint, avec un bouton pour les donner. Tout est conservé dans la base. |
+| Sauvegarde | Réglages → Sauvegarde : **enregistrer** un fichier JSON dans un dossier du téléphone (Documents…), l'**envoyer** (Drive, e-mail, messagerie) ou **restaurer** un fichier. La restauration ajoute seulement les matchs absents : rien n'est supprimé ni modifié, un joueur de même surnom est rattaché au joueur existant, restaurer deux fois ne change rien. Le match en cours et les réglages ne sont pas sauvegardés. |
 
 Règles de comptage :
 
@@ -82,7 +83,7 @@ Puis :
 ## Tests
 
 ```bash
-pnpm test        # 182 tests : logique, base SQLite, parcours à l'écran
+pnpm test        # 195 tests : logique, base SQLite, parcours à l'écran
 pnpm typecheck   # vérification TypeScript
 pnpm lint        # ESLint (règles Expo + React Compiler)
 ```
@@ -213,6 +214,7 @@ src/
     matchRepository.ts      Matchs : création, pause, reprise, fin, liste, suppression
     goalRepository.ts       Buts : capture de l'instant, ajout, correction, suppression
     statsRepository.ts      Statistiques cumulées, fiche joueur
+    backupRepository.ts     Sauvegarde : export JSON, vérification du fichier, restauration
     settingsRepository.ts   Réglages (clé / valeur) : thème, sons, vibrations, écran
   features/                 Composants et hooks propres à un écran
     newMatch/               Brouillon du match (joueurs, équipes, durée)
@@ -220,6 +222,7 @@ src/
     feedback/               Lecture des sons (expo-audio), vibrations, notification de fin
                             (expo-notifications)
     screen/                 Baisse de la luminosité sans toucher l'écran (expo-brightness)
+    backup/                 Fichiers de sauvegarde : dossier, partage, sélection (expo-file-system)
     share/                  Carte du match et partage en image (react-native-view-shot,
                             expo-sharing)
     settings/               Réglages partagés par l'application, lignes de l'écran Réglages
@@ -301,7 +304,7 @@ minuteur est programmé pour l'instant précis de la fin.
   `expo-audio` (sons), `expo-notifications` (alerte de fin écran éteint, locale uniquement),
   `expo-brightness` (luminosité baissée pendant le match), `react-native-view-shot` et
   `expo-sharing` (partage de l'image du match ; le module de partage de React Native ne sait
-  envoyer que du texte sur Android),
+  envoyer que du texte sur Android), `expo-file-system` (fichier de sauvegarde),
   `@expo/vector-icons` (icônes). Aucune autorisation micro : elle est explicitement retirée. Tests : `jest-expo`, `@testing-library/react-native`,
   `better-sqlite3`.
 

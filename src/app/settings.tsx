@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import type { ThemePreference } from '@/domain/appearance';
+import { BackupSection } from '@/features/backup/BackupSection';
 import { DIM_DELAYS, dimDelayLabel } from '@/domain/screen';
 import { GOAL_SOUNDS, type GoalSoundChoice } from '@/domain/sounds';
 import { previewGoalSound } from '@/features/feedback/feedback';
@@ -158,6 +159,8 @@ export default function SettingsScreen() {
           <Muted>L’écran s’éteindra selon le réglage de veille du téléphone.</Muted>
         )}
       </View>
+
+      <BackupSection />
     </Screen>
   );
 }

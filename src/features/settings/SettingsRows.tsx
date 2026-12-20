@@ -112,6 +112,46 @@ export function SwitchRow({
   );
 }
 
+/** Ligne qui lance une action (ex. « Enregistrer une sauvegarde »). */
+export function ActionRow({
+  label,
+  description,
+  icon,
+  first,
+  testID,
+  disabled = false,
+  onPress,
+}: RowBase & { disabled?: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      accessibilityLabel={label}
+      accessibilityHint={description}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.row,
+        !first && styles.separator,
+        pressed && { backgroundColor: colors.surfaceRaised },
+        disabled && { opacity: 0.5 },
+      ]}
+    >
+      <View style={styles.icon}>
+        <Ionicons name={icon} size={22} color={colors.primaryText} />
+      </View>
+      <View style={styles.texts}>
+        <Text style={styles.label}>{label}</Text>
+        {description ? <Text style={styles.description}>{description}</Text> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={22} color={colors.textFaint} />
+    </Pressable>
+  );
+}
+
 /** Ligne d'information avec, si besoin, une action à droite (ex. « Autoriser »). */
 export function StatusRow({
   label,
