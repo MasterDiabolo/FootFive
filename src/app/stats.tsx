@@ -1,20 +1,54 @@
-import { useFocusEffect } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import {
+  formatAverage,
+  formatPercent,
+  joinNames,
+  topScorers,
+  type Career,
+  type Ranked,
+} from '@/domain/career';
+import { goalsLabel } from '@/domain/stats';
 import { getGlobalStats, type GlobalStats } from '@/data/statsRepository';
 import { useDb } from '@/hooks/DbContext';
 import { EmptyState } from '@/ui/EmptyState';
 import { Screen } from '@/ui/Screen';
 import { StatTile } from '@/ui/StatTile';
-import { SectionTitle } from '@/ui/Text';
+import { Muted } from '@/ui/Text';
 import { font, radius, spacing } from '@/ui/theme';
-import { createThemedStyles } from '@/ui/ThemeContext';
+import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
+
+type Tab = 'scorers' | 'general';
+
+interface Column {
+  label: string;
+  value: (c: Career) => string;
+  strong?: boolean;
+  width?: number;
+}
+
+const COLUMNS: Record<Tab, Column[]> = {
+  scorers: [
+    { label: 'MJ', value: (c) => String(c.matches) },
+    { label: 'Moy.', value: (c) => formatAverage(c.goalsPerMatch) },
+    { label: 'Buts', value: (c) => String(c.goals), strong: true },
+  ],
+  general: [
+    { label: 'MJ', value: (c) => String(c.matches), width: 36 },
+    { label: 'V-N-D', value: (c) => `${c.wins}-${c.draws}-${c.losses}`, width: 64 },
+    { label: '% V', value: (c) => formatPercent(c.winRate), width: 52 },
+    { label: 'Pts', value: (c) => String(c.points), strong: true, width: 40 },
+  ],
+};
 
 export default function StatsScreen() {
   const styles = useStyles();
   const db = useDb();
   const [stats, setStats] = useState<GlobalStats | null>(null);
+  const [tab, setTab] = useState<Tab>('scorers');
   useFocusEffect(useCallback(() => setStats(getGlobalStats(db)), [db]));
 
   if (!stats) return null;
@@ -30,52 +64,185 @@ export default function StatsScreen() {
     );
   }
 
+  const best = topScorers(stats.careers);
+  const rows = tab === 'scorers' ? stats.scorers : stats.general;
+
   return (
     <Screen>
       <View style={styles.tiles}>
         <StatTile label="Matchs joués" value={String(stats.matchCount)} />
         <StatTile label="Buts marqués" value={String(stats.goalCount)} />
-        <StatTile
-          label="Buts par match"
-          value={stats.averageGoals.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}
-        />
-        <StatTile label="Joueurs" value={String(stats.players.length)} />
+        <StatTile label="Buts par match" value={formatAverage(stats.averageGoals)} />
+        <StatTile label="Joueurs" value={String(stats.careers.length)} />
       </View>
 
-      <SectionTitle>Meilleurs buteurs</SectionTitle>
-      <View style={styles.table}>
-        <View style={[styles.tr, styles.th]}>
-          <Text style={[styles.cRank, styles.thText]}>#</Text>
-          <Text style={[styles.cName, styles.thText]}>Joueur</Text>
-          <Text style={[styles.cNum, styles.thText]}>Matchs</Text>
-          <Text style={[styles.cNum, styles.thText]}>Vict.</Text>
-          <Text style={[styles.cNum, styles.thText]}>Buts</Text>
-        </View>
-        {stats.players.map((p, i) => (
-          <View
-            key={p.playerId}
-            style={styles.tr}
-            accessible
-            accessibilityLabel={`${p.rank}e, ${p.nickname}, ${p.goals} buts, ${p.matches} matchs, ${p.wins} victoires`}
-          >
-            <Text style={[styles.cRank, styles.td, styles.muted]}>
-              {i === 0 || stats.players[i - 1].rank !== p.rank ? p.rank : ''}
-            </Text>
-            <Text style={[styles.cName, styles.td]} numberOfLines={1}>
-              {p.nickname}
-            </Text>
-            <Text style={[styles.cNum, styles.td, styles.muted]}>{p.matches}</Text>
-            <Text style={[styles.cNum, styles.td, styles.muted]}>{p.wins}</Text>
-            <Text style={[styles.cNum, styles.td, styles.goals]}>{p.goals}</Text>
+      {best.length > 0 ? (
+        <View
+          style={styles.best}
+          accessible
+          accessibilityLabel={`${best.length > 1 ? 'Meilleurs buteurs' : 'Meilleur buteur'} : ${joinNames(best.map((c) => c.nickname))}, ${goalsLabel(best[0].goals)}`}
+          testID="best-scorer"
+        >
+          <Text style={styles.bestIcon}>🏆</Text>
+          <View style={styles.flex}>
+            <Text style={styles.bestLabel}>{best.length > 1 ? 'Meilleurs buteurs' : 'Meilleur buteur'}</Text>
+            <Text style={styles.bestName}>{joinNames(best.map((c) => c.nickname))}</Text>
+            <Muted>
+              {goalsLabel(best[0].goals)}
+              {best.length === 1
+                ? ` · ${formatAverage(best[0].goalsPerMatch)} par match · ${formatPercent(best[0].winRate)} de victoires`
+                : ''}
+            </Muted>
           </View>
-        ))}
+        </View>
+      ) : null}
+
+      <View style={styles.tabs} accessibilityRole="tablist">
+        <TabButton
+          label="Buteurs"
+          active={tab === 'scorers'}
+          onPress={() => setTab('scorers')}
+          id="scorers"
+        />
+        <TabButton
+          label="Classement général"
+          active={tab === 'general'}
+          onPress={() => setTab('general')}
+          id="general"
+        />
       </View>
+      <Muted>
+        {tab === 'scorers'
+          ? 'Buts marqués pour son équipe (les buts contre son camp ne comptent pas). Moy. : buts par match.'
+          : 'Victoire 3 points, nul 1, défaite 0. À égalité : taux de victoire, puis buts.'}
+      </Muted>
+
+      <RankingTable rows={rows} columns={COLUMNS[tab]} testID={`ranking-${tab}`} />
+      <Muted>Touche un joueur pour ouvrir sa fiche.</Muted>
     </Screen>
   );
 }
 
+function TabButton({
+  label,
+  active,
+  onPress,
+  id,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+  id: Tab;
+}) {
+  const styles = useStyles();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      style={[styles.tab, active && styles.tabActive]}
+      testID={`stats-tab-${id}`}
+    >
+      <Text style={[styles.tabText, active && styles.tabTextActive]} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function RankingTable({
+  rows,
+  columns,
+  testID,
+}: {
+  rows: Ranked<Career>[];
+  columns: Column[];
+  testID: string;
+}) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={styles.table} testID={testID}>
+      <View style={[styles.tr, styles.th]}>
+        <Text style={[styles.cRank, styles.thText]}>#</Text>
+        <Text style={[styles.cName, styles.thText]}>Joueur</Text>
+        {columns.map((col) => (
+          <Text key={col.label} style={[styles.cNum, col.width ? { width: col.width } : null, styles.thText]}>
+            {col.label}
+          </Text>
+        ))}
+        <View style={styles.chevron} />
+      </View>
+      {rows.map(({ rank, item }, i) => (
+        <Pressable
+          key={item.playerId}
+          onPress={() => router.push(`/player/${item.playerId}`)}
+          style={({ pressed }) => [styles.tr, pressed && { backgroundColor: colors.surfaceRaised }]}
+          accessibilityRole="button"
+          accessibilityLabel={`${rank}e, ${item.nickname}, ${columns.map((c) => `${c.label} ${c.value(item)}`).join(', ')}. Ouvrir la fiche.`}
+          testID={`${testID}-${item.nickname}`}
+        >
+          <Text style={[styles.cRank, styles.td, styles.muted]}>
+            {i === 0 || rows[i - 1].rank !== rank ? rank : ''}
+          </Text>
+          <Text style={[styles.cName, styles.td]} numberOfLines={1}>
+            {item.nickname}
+          </Text>
+          {columns.map((col) => (
+            <Text
+              key={col.label}
+              style={[
+                styles.cNum,
+                col.width ? { width: col.width } : null,
+                styles.td,
+                col.strong ? styles.strong : styles.muted,
+              ]}
+              numberOfLines={1}
+            >
+              {col.value(item)}
+            </Text>
+          ))}
+          <Ionicons name="chevron-forward" size={16} color={colors.textFaint} style={styles.chevron} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 const useStyles = createThemedStyles((colors) => ({
+  flex: { flex: 1 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  best: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+  },
+  bestIcon: { fontSize: 34 },
+  bestLabel: { color: colors.accentText, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
+  bestName: { color: colors.text, fontSize: 20, fontWeight: '900' },
+  tabs: {
+    flexDirection: 'row',
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radius.pill,
+    padding: 4,
+    gap: 4,
+  },
+  tab: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  tabActive: { backgroundColor: colors.primary },
+  tabText: { color: colors.textMuted, fontSize: 15, fontWeight: '800' },
+  tabTextActive: { color: colors.onPrimary },
   table: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -86,17 +253,19 @@ const useStyles = createThemedStyles((colors) => ({
   tr: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
+    minHeight: 48,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  th: { borderTopWidth: 0, backgroundColor: colors.surfaceRaised },
+  th: { borderTopWidth: 0, backgroundColor: colors.surfaceRaised, minHeight: 40 },
   thText: { color: colors.textMuted, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
   td: { color: colors.text, fontSize: 16, ...font.tabular },
   muted: { color: colors.textMuted },
-  goals: { fontWeight: '900' },
+  strong: { fontWeight: '900' },
   cRank: { width: 28 },
   cName: { flex: 1 },
-  cNum: { width: 56, textAlign: 'right' },
+  cNum: { width: 48, textAlign: 'right' },
+  chevron: { width: 20, marginLeft: 4 },
 }));

@@ -26,7 +26,8 @@ les données restent sur le téléphone, dans une base SQLite.
 | Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). **Grand tableau de score** : un panneau par équipe, à sa couleur, lisible de loin. Classement des buteurs en direct, derniers buts avec correction et annulation (confirmée). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé (au choix) et luminosité baissée au minimum après un temps sans toucher l'écran, rétablie au premier toucher. Son et vibration à chaque but, coup de sifflet final et longue vibration à la fin, **y compris écran éteint** (notification programmée pour l'heure exacte de fin). |
 | Statistiques du match | Score, vainqueur, durée prévue / jouée, total de buts, participants, classement avec ex æquo au même rang, historique chronologique avec buts cumulés, partage natif. |
 | Historique | Date, score, participants, durée, buts ; ouverture des statistiques ; suppression confirmée. |
-| Statistiques générales | Matchs, buts, moyenne par match, classement des buteurs de tous les temps avec matchs joués et victoires. |
+| Statistiques générales | Matchs, buts, moyenne par match, **meilleur buteur** (ou meilleurs, à égalité). Deux classements : **buteurs** (buts, moyenne par match) et **classement général** (victoire 3 points, nul 1, défaite 0, avec victoires-nuls-défaites et taux de victoire). Toucher un joueur ouvre sa fiche. |
+| Fiche joueur | Rang dans les deux classements, matchs joués, buts, buts par match, taux de victoire, victoires · nuls · défaites, points, record de buts sur un match, buts contre son camp, forme des 5 derniers matchs (V / N / D) et liste de ses matchs (toucher un match ouvre son récapitulatif). |
 | Réglages | Apparence : **Sombre** (par défaut), **Clair** (plus lisible en plein soleil) ou **Automatique** (suit le mode clair / sombre du téléphone, y compris quand il change en cours d'utilisation). Son du but : 6 sons au choix (on l'écoute en le touchant), **Aléatoire** (un son différent à chaque but) ou **Aucun son**. Sifflet de fin de match et vibrations activables. Écran pendant le match : garder l'écran allumé (oui par défaut) et baisser la luminosité après 30 s, 1 min (par défaut), 2 min sans toucher l'écran, ou jamais. État des autorisations nécessaires à l'alerte écran éteint, avec un bouton pour les donner. Tout est conservé dans la base. |
 
 Règles de comptage :
@@ -80,7 +81,7 @@ Puis :
 ## Tests
 
 ```bash
-pnpm test        # 128 tests : logique, base SQLite, parcours à l'écran
+pnpm test        # 139 tests : logique, base SQLite, parcours à l'écran
 pnpm typecheck   # vérification TypeScript
 pnpm lint        # ESLint (règles Expo + React Compiler)
 ```
@@ -185,7 +186,8 @@ src/
     match/[id]/index.tsx    Match en cours
     match/[id]/summary.tsx  Statistiques du match
     history.tsx             Matchs précédents
-    stats.tsx               Statistiques générales
+    stats.tsx               Statistiques générales (buteurs, classement général)
+    player/[id].tsx         Fiche joueur
     settings.tsx            Réglages (apparence, sons, vibrations, écran)
   domain/                   Logique métier pure (aucune dépendance à React ou SQLite)
     clock.ts                Chronomètre par horodatages, formatage MM:SS
@@ -194,6 +196,7 @@ src/
     nickname.ts             Nettoyage, comparaison, validation des surnoms
     teams.ts                Répartition des équipes
     stats.ts                Classement, score, historique cumulé
+    career.ts               Bilan d'un joueur (V/N/D, points, moyenne, forme), classements
     shareText.ts            Texte partagé
     appearance.ts           Choix du thème : sombre, clair ou automatique
     sounds.ts               Sons proposés, réglages, tirage aléatoire sans répétition
@@ -207,7 +210,7 @@ src/
     playerRepository.ts     Joueurs (réutilisés d'un match à l'autre)
     matchRepository.ts      Matchs : création, pause, reprise, fin, liste, suppression
     goalRepository.ts       Buts : capture de l'instant, ajout, correction, suppression
-    statsRepository.ts      Statistiques cumulées
+    statsRepository.ts      Statistiques cumulées, fiche joueur
     settingsRepository.ts   Réglages (clé / valeur) : thème, sons, vibrations, écran
   features/                 Composants et hooks propres à un écran
     newMatch/               Brouillon du match (joueurs, équipes, durée)

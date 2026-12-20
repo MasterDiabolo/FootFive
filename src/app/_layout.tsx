@@ -55,6 +55,7 @@ function AppStack() {
         <Stack.Screen name="match/[id]/summary" options={{ title: 'Statistiques du match' }} />
         <Stack.Screen name="history" options={{ title: 'Matchs précédents' }} />
         <Stack.Screen name="stats" options={{ title: 'Statistiques générales' }} />
+        <Stack.Screen name="player/[id]" options={{ title: 'Fiche joueur' }} />
         <Stack.Screen name="settings" options={{ title: 'Réglages' }} />
       </Stack>
     </>
