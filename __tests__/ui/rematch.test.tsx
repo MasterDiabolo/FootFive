@@ -57,7 +57,7 @@ test('prolongation : le chrono repart pour 5 min, puis le match se termine de no
 
   await fireEvent.press(screen.getByTestId('extend-5'));
   expect(await screen.findByTestId('clock-remaining')).toHaveTextContent('05:00');
-  expect(screen.getByTestId('clock-elapsed')).toHaveTextContent('Écoulé 10:00 / 15:00');
+  expect(screen.getByTestId('clock-elapsed')).toHaveTextContent('Prolongation +5 min · Écoulé 10:00 / 15:00');
   expect(getActiveMatch(mockDb)?.id).toBe(id);
 
   await advance(5 * MIN);
