@@ -2,10 +2,12 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { goalsLabel, type ScorerRow } from '@/domain/stats';
 import { TeamDot } from '@/ui/TeamDot';
-import { colors, font, radius, spacing } from '@/ui/theme';
+import { font, radius, spacing } from '@/ui/theme';
+import { createThemedStyles } from '@/ui/ThemeContext';
 
 /** Classement des buteurs : rang (ex æquo partagés), surnom, équipe, buts. */
 export function Scoreboard({ rows, compact = false }: { rows: readonly ScorerRow[]; compact?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.table} testID="scoreboard">
       {rows.map((row, i) => {
@@ -35,7 +37,7 @@ export function Scoreboard({ rows, compact = false }: { rows: readonly ScorerRow
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   table: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -52,7 +54,7 @@ const styles = StyleSheet.create({
   rowCompact: { minHeight: 40 },
   separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   rank: { width: 28, color: colors.textMuted, fontSize: 15, fontWeight: '700', ...font.tabular },
-  leader: { color: colors.accent },
+  leader: { color: colors.accentText },
   name: { flex: 1, color: colors.text, fontSize: 17, fontWeight: '600' },
   csc: { color: colors.textFaint, fontSize: 13, fontWeight: '400' },
   goals: {
@@ -64,4 +66,4 @@ const styles = StyleSheet.create({
     ...font.tabular,
   },
   zero: { color: colors.textFaint },
-});
+}));

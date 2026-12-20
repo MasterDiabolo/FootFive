@@ -18,7 +18,8 @@ import { confirm, showError } from '@/ui/confirm';
 import { EmptyState } from '@/ui/EmptyState';
 import { Screen } from '@/ui/Screen';
 import { Muted, SectionTitle } from '@/ui/Text';
-import { colors, font, radius, spacing } from '@/ui/theme';
+import { font, radius, spacing } from '@/ui/theme';
+import { createThemedStyles } from '@/ui/ThemeContext';
 
 type SheetState = { kind: 'new'; capture: GoalCapture } | { kind: 'edit'; row: TimelineRow } | null;
 
@@ -29,6 +30,7 @@ function KeepAwake() {
 }
 
 export default function LiveMatchScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { details, derived, actions } = useLiveMatch(id);
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -212,7 +214,7 @@ export default function LiveMatchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   top: {
@@ -233,9 +235,11 @@ const styles = StyleSheet.create({
     minHeight: 110,
     borderRadius: radius.lg,
     backgroundColor: colors.accent,
+    borderWidth: 2,
+    borderColor: colors.accentBorder,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: colors.accent,
+    shadowColor: colors.accentBorder,
     shadowOpacity: 0.45,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 0 },
@@ -247,4 +251,4 @@ const styles = StyleSheet.create({
   endWhistle: { fontSize: 64 },
   endTitle: { color: colors.text, fontSize: 32, fontWeight: '900', letterSpacing: 2 },
   endActions: { padding: spacing.lg, gap: spacing.sm },
-});
+}));

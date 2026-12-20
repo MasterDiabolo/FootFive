@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable } from 'react-native';
 
-import { colors, radius, touch } from './theme';
+import { radius, touch } from './theme';
+import { createThemedStyles, useTheme } from './ThemeContext';
 
 interface Props {
   icon: ComponentProps<typeof Ionicons>['name'];
@@ -13,7 +14,9 @@ interface Props {
 }
 
 /** Bouton icône avec une zone tactile d'au moins 48 px et un libellé d'accessibilité. */
-export function IconButton({ icon, label, onPress, color = colors.textMuted, testID }: Props) {
+export function IconButton({ icon, label, onPress, color, testID }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <Pressable
       testID={testID}
@@ -23,12 +26,12 @@ export function IconButton({ icon, label, onPress, color = colors.textMuted, tes
       hitSlop={4}
       style={({ pressed }) => [styles.base, pressed && styles.pressed]}
     >
-      <Ionicons name={icon} size={22} color={color} />
+      <Ionicons name={icon} size={22} color={color ?? colors.textMuted} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   base: {
     width: touch.min,
     height: touch.min,
@@ -37,4 +40,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: { backgroundColor: colors.surfaceRaised },
-});
+}));

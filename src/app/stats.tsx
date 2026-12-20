@@ -8,9 +8,11 @@ import { EmptyState } from '@/ui/EmptyState';
 import { Screen } from '@/ui/Screen';
 import { StatTile } from '@/ui/StatTile';
 import { SectionTitle } from '@/ui/Text';
-import { colors, font, radius, spacing } from '@/ui/theme';
+import { font, radius, spacing } from '@/ui/theme';
+import { createThemedStyles } from '@/ui/ThemeContext';
 
 export default function StatsScreen() {
+  const styles = useStyles();
   const db = useDb();
   const [stats, setStats] = useState<GlobalStats | null>(null);
   useFocusEffect(useCallback(() => setStats(getGlobalStats(db)), [db]));
@@ -72,7 +74,7 @@ export default function StatsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   table: {
     backgroundColor: colors.surface,
@@ -97,4 +99,4 @@ const styles = StyleSheet.create({
   cRank: { width: 28 },
   cName: { flex: 1 },
   cNum: { width: 56, textAlign: 'right' },
-});
+}));

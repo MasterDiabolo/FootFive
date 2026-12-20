@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import {
   canDecrease,
@@ -17,9 +17,11 @@ import { showError } from '@/ui/confirm';
 import { IconStepButton } from '@/ui/IconStepButton';
 import { Screen } from '@/ui/Screen';
 import { Muted } from '@/ui/Text';
-import { colors, font, spacing } from '@/ui/theme';
+import { font, spacing } from '@/ui/theme';
+import { createThemedStyles } from '@/ui/ThemeContext';
 
 export default function DurationScreen() {
+  const styles = useStyles();
   const db = useDb();
   const { draft, setDraft, resetDraft } = useDraft();
   const minutes = draft.durationMinutes;
@@ -86,10 +88,10 @@ export default function DurationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   valueBox: { alignItems: 'center', minWidth: 150 },
   value: { color: colors.text, fontSize: 96, fontWeight: '900', lineHeight: 104, ...font.tabular },
   unit: { color: colors.textMuted, fontSize: 18, fontWeight: '600' },
-});
+}));

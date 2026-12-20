@@ -4,7 +4,8 @@ import { formatMinute } from '@/domain/minute';
 import type { TimelineRow } from '@/domain/stats';
 import { IconButton } from '@/ui/IconButton';
 import { TeamDot } from '@/ui/TeamDot';
-import { colors, font, radius, spacing } from '@/ui/theme';
+import { font, radius, spacing } from '@/ui/theme';
+import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
 
 interface Props {
   rows: readonly TimelineRow[];
@@ -14,6 +15,8 @@ interface Props {
 
 /** Derniers buts, du plus récent au plus ancien, avec correction et annulation. */
 export function GoalList({ rows, onEdit, onDelete }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.list} testID="goal-list">
       {[...rows].reverse().map((row, i) => (
@@ -53,7 +56,7 @@ export function GoalList({ rows, onEdit, onDelete }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   list: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -68,8 +71,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  minute: { width: 44, color: colors.accent, fontSize: 16, fontWeight: '800', ...font.tabular },
+  minute: { width: 44, color: colors.accentText, fontSize: 16, fontWeight: '800', ...font.tabular },
   name: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '600' },
   csc: { color: colors.textFaint, fontSize: 13, fontWeight: '400' },
   score: { color: colors.textMuted, fontSize: 14, ...font.tabular },
-});
+}));

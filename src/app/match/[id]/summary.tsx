@@ -18,9 +18,11 @@ import { Screen } from '@/ui/Screen';
 import { StatTile } from '@/ui/StatTile';
 import { TeamDot } from '@/ui/TeamDot';
 import { Muted, SectionTitle } from '@/ui/Text';
-import { colors, font, spacing } from '@/ui/theme';
+import { font, spacing } from '@/ui/theme';
+import { createThemedStyles } from '@/ui/ThemeContext';
 
 export default function SummaryScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useDb();
   const details = useMemo(() => getMatchDetails(db, id), [db, id]);
@@ -130,11 +132,11 @@ export default function SummaryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   flex: { flex: 1 },
   footer: { flexDirection: 'row', gap: spacing.md },
   center: { textAlign: 'center' },
-  result: { color: colors.primary, fontSize: 17, fontWeight: '800', textAlign: 'center' },
+  result: { color: colors.primaryText, fontSize: 17, fontWeight: '800', textAlign: 'center' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   table: {
     backgroundColor: colors.surface,
@@ -154,11 +156,11 @@ const styles = StyleSheet.create({
   th: { borderTopWidth: 0, backgroundColor: colors.surfaceRaised },
   thText: { color: colors.textMuted, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
   td: { color: colors.text, fontSize: 15, ...font.tabular },
-  minute: { color: colors.accent, fontWeight: '800' },
+  minute: { color: colors.accentText, fontWeight: '800' },
   csc: { color: colors.textFaint, fontSize: 12 },
   cMinute: { width: 64 },
   cName: { flex: 1 },
   nameCell: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingRight: spacing.sm },
   cNum: { width: 64, textAlign: 'center' },
   cScore: { width: 52, textAlign: 'right' },
-});
+}));

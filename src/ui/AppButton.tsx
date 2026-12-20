@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radius, spacing, touch } from './theme';
+import { radius, spacing, touch, type Palette } from './theme';
+import { createThemedStyles, useTheme } from './ThemeContext';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
@@ -18,12 +19,26 @@ interface Props {
   accessibilityHint?: string;
 }
 
-const palette: Record<Variant, { bg: string; pressed: string; fg: string; border?: string }> = {
-  primary: { bg: colors.primary, pressed: colors.primaryPressed, fg: colors.onPrimary },
-  secondary: { bg: colors.surfaceRaised, pressed: colors.border, fg: colors.text, border: colors.border },
-  danger: { bg: colors.dangerSurface, pressed: '#3A1A1A', fg: colors.danger, border: '#4A2222' },
-  ghost: { bg: 'transparent', pressed: colors.surface, fg: colors.textMuted },
-};
+function variantColors(
+  colors: Palette,
+  variant: Variant,
+): { bg: string; pressed: string; fg: string; border?: string } {
+  switch (variant) {
+    case 'primary':
+      return { bg: colors.primary, pressed: colors.primaryPressed, fg: colors.onPrimary };
+    case 'secondary':
+      return { bg: colors.surfaceRaised, pressed: colors.border, fg: colors.text, border: colors.border };
+    case 'danger':
+      return {
+        bg: colors.dangerSurface,
+        pressed: colors.dangerPressed,
+        fg: colors.danger,
+        border: colors.dangerBorder,
+      };
+    case 'ghost':
+      return { bg: 'transparent', pressed: colors.surface, fg: colors.textMuted };
+  }
+}
 
 export function AppButton({
   label,
@@ -36,7 +51,9 @@ export function AppButton({
   testID,
   accessibilityHint,
 }: Props) {
-  const p = palette[variant];
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const p = variantColors(colors, variant);
   return (
     <Pressable
       testID={testID}
@@ -64,7 +81,7 @@ export function AppButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   base: {
     borderRadius: radius.md,
     borderWidth: 1,
@@ -78,4 +95,4 @@ const styles = StyleSheet.create({
   label: { fontSize: 16, fontWeight: '700', letterSpacing: 0.5 },
   labelLg: { fontSize: 18, fontWeight: '800', letterSpacing: 1 },
   disabled: { opacity: 0.35 },
-});
+}));

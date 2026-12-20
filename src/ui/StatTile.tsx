@@ -1,8 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { colors, font, radius, spacing } from './theme';
+import { font, radius, spacing } from './theme';
+import { createThemedStyles } from './ThemeContext';
 
 export function StatTile({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.tile} accessible accessibilityLabel={`${label} : ${value}`}>
       <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
@@ -13,7 +15,7 @@ export function StatTile({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   tile: {
     flexBasis: '47%',
     flexGrow: 1,
@@ -24,4 +26,4 @@ const styles = StyleSheet.create({
   },
   value: { color: colors.text, fontSize: 24, fontWeight: '800', ...font.tabular },
   label: { color: colors.textMuted, fontSize: 13 },
-});
+}));

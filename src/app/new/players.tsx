@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { NICKNAME_MAX_LENGTH, nicknameErrorMessage, nicknameKey } from '@/domain/nickname';
 import { checkTeams, TEAM_NAME_MAX_LENGTH } from '@/domain/teams';
@@ -19,11 +19,14 @@ import { useDb } from '@/hooks/DbContext';
 import { AppButton } from '@/ui/AppButton';
 import { Screen } from '@/ui/Screen';
 import { Muted, SectionTitle } from '@/ui/Text';
-import { colors, radius, spacing, touch } from '@/ui/theme';
+import { radius, spacing, touch } from '@/ui/theme';
+import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
 
 const MAX_SUGGESTIONS = 8;
 
 export default function PlayersScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const db = useDb();
   const { draft, setDraft } = useDraft();
   const [input, setInput] = useState('');
@@ -184,7 +187,7 @@ export default function PlayersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   center: { textAlign: 'center' },
   teamsRow: { flexDirection: 'row', gap: spacing.md },
   teamBox: {
@@ -221,5 +224,5 @@ const styles = StyleSheet.create({
   chipText: { color: colors.text, fontSize: 14, fontWeight: '600' },
   listHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   shuffle: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.sm },
-  shuffleText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
-});
+  shuffleText: { color: colors.primaryText, fontSize: 14, fontWeight: '700' },
+}));

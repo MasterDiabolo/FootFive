@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { NICKNAME_MAX_LENGTH } from '@/domain/nickname';
 import type { TeamSide } from '@/domain/types';
 import { IconButton } from '@/ui/IconButton';
-import { colors, radius, spacing, touch } from '@/ui/theme';
+import { radius, spacing, touch } from '@/ui/theme';
 
 import type { DraftPlayer } from './draft';
+import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
 
 interface Props {
   player: DraftPlayer;
@@ -18,6 +19,8 @@ interface Props {
 }
 
 export function PlayerRow({ player, teamNames, onToggleTeam, onRename, onRemove }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(player.nickname);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +93,7 @@ export function PlayerRow({ player, teamNames, onToggleTeam, onRename, onRemove 
             <IconButton
               icon="checkmark"
               label="Valider"
-              color={colors.primary}
+              color={colors.primaryText}
               onPress={submit}
               testID={`rename-ok-${player.nickname}`}
             />
@@ -118,7 +121,7 @@ export function PlayerRow({ player, teamNames, onToggleTeam, onRename, onRemove 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   wrap: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -150,4 +153,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   error: { color: colors.danger, fontSize: 13, paddingHorizontal: spacing.sm, paddingBottom: spacing.xs },
-});
+}));

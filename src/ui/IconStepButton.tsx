@@ -1,8 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
-
-import { colors } from './theme';
+import { Pressable } from 'react-native';
+import { createThemedStyles, useTheme } from './ThemeContext';
 
 interface Props {
   icon: ComponentProps<typeof Ionicons>['name'];
@@ -14,6 +13,8 @@ interface Props {
 
 /** Gros bouton rond + / − pour régler une valeur. */
 export function IconStepButton({ icon, label, onPress, disabled, testID }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <Pressable
       testID={testID}
@@ -29,7 +30,7 @@ export function IconStepButton({ icon, label, onPress, disabled, testID }: Props
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   btn: {
     width: 76,
     height: 76,
@@ -40,4 +41,4 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: colors.primaryPressed, transform: [{ scale: 0.96 }] },
   disabled: { opacity: 0.25 },
-});
+}));

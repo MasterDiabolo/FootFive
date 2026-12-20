@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatDuration } from '@/domain/clock';
@@ -12,9 +12,12 @@ import { useDb } from '@/hooks/DbContext';
 import { confirm } from '@/ui/confirm';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconButton } from '@/ui/IconButton';
-import { colors, font, radius, spacing } from '@/ui/theme';
+import { font, radius, spacing } from '@/ui/theme';
+import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
 
 export default function HistoryScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const db = useDb();
   const [items, setItems] = useState<MatchListItem[]>([]);
   const refresh = useCallback(() => setItems(listFinishedMatches(db)), [db]);
@@ -85,6 +88,8 @@ function Meta({
   icon: 'people-outline' | 'timer-outline' | 'football-outline';
   text: string;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.metaItem}>
       <Ionicons name={icon} size={14} color={colors.textMuted} />
@@ -93,7 +98,7 @@ function Meta({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   list: { padding: spacing.lg, gap: spacing.md, flexGrow: 1 },
   card: {
@@ -112,4 +117,4 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginTop: 2 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metaText: { color: colors.textMuted, fontSize: 13 },
-});
+}));

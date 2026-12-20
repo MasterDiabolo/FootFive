@@ -1,10 +1,11 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { TeamSide } from '@/domain/types';
-
-import { colors } from './theme';
+import { createThemedStyles, useTheme } from './ThemeContext';
 
 export function TeamDot({ team, size = 10 }: { team: TeamSide; size?: number }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View
       accessibilityElementsHidden
@@ -17,4 +18,4 @@ export function TeamDot({ team, size = 10 }: { team: TeamSide; size?: number }) 
   );
 }
 
-const styles = StyleSheet.create({ dot: {} });
+const useStyles = createThemedStyles((colors) => ({ dot: {} }));

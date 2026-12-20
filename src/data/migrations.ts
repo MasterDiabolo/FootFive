@@ -51,6 +51,13 @@ const MIGRATIONS: string[] = [
   CREATE INDEX match_players_player_idx ON match_players(player_id);
   CREATE INDEX matches_status_idx ON matches(status);
   `,
+  // v2 : réglages de l'application (thème clair / sombre…)
+  `
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

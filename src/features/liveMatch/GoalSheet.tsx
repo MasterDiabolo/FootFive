@@ -3,7 +3,8 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { otherTeam, type MatchPlayer, type TeamSide } from '@/domain/types';
-import { colors, radius, spacing, touch } from '@/ui/theme';
+import { radius, spacing, touch } from '@/ui/theme';
+import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
 
 interface Props {
   visible: boolean;
@@ -35,6 +36,8 @@ export function GoalSheet(props: Props) {
 }
 
 function SheetBody({ title, teamNames, players, onSelect, onCancel }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [team, setTeam] = useState<TeamSide | null>(null);
   const [showOwnGoal, setShowOwnGoal] = useState(false);
@@ -137,6 +140,7 @@ function PlayerButton({
   onPress: () => void;
   small?: boolean;
 }) {
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -160,8 +164,8 @@ function PlayerButton({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' },
+const useStyles = createThemedStyles((colors) => ({
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.backdrop },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: radius.lg,
@@ -174,7 +178,7 @@ const styles = StyleSheet.create({
     maxHeight: '88%',
   },
   handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border },
-  title: { color: colors.accent, fontSize: 24, fontWeight: '900', textAlign: 'center' },
+  title: { color: colors.accentText, fontSize: 24, fontWeight: '900', textAlign: 'center' },
   subtitle: { color: colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
   teams: { flexDirection: 'row', gap: spacing.md },
   teamBtn: {
@@ -214,4 +218,4 @@ const styles = StyleSheet.create({
   ownGoalLinkText: { color: colors.textMuted, fontSize: 14, textDecorationLine: 'underline' },
   cancel: { minHeight: touch.min, alignItems: 'center', justifyContent: 'center' },
   cancelText: { color: colors.textMuted, fontSize: 16, fontWeight: '700' },
-});
+}));

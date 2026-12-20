@@ -1,9 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
-
-import { colors } from './theme';
+import { Text, View } from 'react-native';
+import { createThemedStyles } from './ThemeContext';
 
 /** Logo de l'application : un ballon dans un terrain stylisé, et le nom FIVE. */
 export function Logo() {
+  const styles = useStyles();
   return (
     <View style={styles.wrap} accessible accessibilityLabel="Five">
       <View style={styles.pitch}>
@@ -18,7 +18,7 @@ export function Logo() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   wrap: { alignItems: 'center', gap: 10 },
   pitch: {
     width: 120,
@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 3,
     borderColor: colors.primary,
-    backgroundColor: '#0F2A18',
+    backgroundColor: colors.pitch,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -37,11 +37,11 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     borderWidth: 3,
     borderColor: colors.primary,
-    backgroundColor: '#0F2A18',
+    backgroundColor: colors.pitch,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ball: { fontSize: 26 },
   word: { color: colors.text, fontSize: 44, fontWeight: '900', letterSpacing: 10, marginTop: 4 },
   tagline: { color: colors.textMuted, fontSize: 14 },
-});
+}));

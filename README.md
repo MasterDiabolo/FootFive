@@ -20,13 +20,14 @@ les données restent sur le téléphone, dans une base SQLite.
 
 | Écran | Ce qu'on y fait |
 |---|---|
-| Accueil | Nouveau match, matchs précédents, statistiques générales. Bandeau « Reprendre le match en cours » si un match n'est pas terminé. |
+| Accueil | Nouveau match, matchs précédents, statistiques générales. Bandeau « Reprendre le match en cours » si un match n'est pas terminé. Roue dentée en haut à gauche pour ouvrir les réglages. |
 | Joueurs | Ajout par surnom (vide et doublons refusés, casse et accents ignorés), modification, suppression, suggestions des joueurs déjà connus, deux équipes renommables, changement d'équipe d'un joueur, mélange aléatoire équilibré. Au moins 2 joueurs et 1 joueur par équipe. |
 | Durée | 40 min par défaut, de 5 à 120 min par tranches de 5. |
 | Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). Score des équipes, classement des buteurs en direct, derniers buts avec correction et annulation (confirmée). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé. |
 | Statistiques du match | Score, vainqueur, durée prévue / jouée, total de buts, participants, classement avec ex æquo au même rang, historique chronologique avec buts cumulés, partage natif. |
 | Historique | Date, score, participants, durée, buts ; ouverture des statistiques ; suppression confirmée. |
 | Statistiques générales | Matchs, buts, moyenne par match, classement des buteurs de tous les temps avec matchs joués et victoires. |
+| Réglages | Apparence : **Sombre** (par défaut), **Clair** (plus lisible en plein soleil) ou **Automatique** (suit le mode clair / sombre du téléphone, y compris quand il change en cours d'utilisation). Le changement est immédiat et le choix est conservé dans la base. |
 
 Règles de comptage :
 
@@ -43,13 +44,17 @@ Prérequis :
 
 - Node.js 20 ou plus récent (testé avec Node 22).
 - pnpm, fourni par Corepack (inclus avec Node). Le projet fixe sa version (`packageManager`).
+  npm et `npx` ne sont **pas** nécessaires : toutes les commandes passent par pnpm.
+
+Pour rendre la commande `pnpm` disponible dans ton terminal (une seule fois, sans `sudo`) :
 
 ```bash
-corepack enable
+corepack enable --install-directory ~/.local/bin pnpm
 ```
 
-Si `corepack enable` demande des droits administrateur, utilise `corepack pnpm` à la place de `pnpm`
-dans toutes les commandes ci-dessous.
+`~/.local/bin` doit faire partie du `PATH` (c'est le cas par défaut sur Ubuntu ; sinon, ouvre un
+nouveau terminal ou ajoute-le dans `~/.bashrc`). Si tu préfères ne rien installer, remplace
+`pnpm` par `corepack pnpm` dans toutes les commandes ci-dessous, depuis le dossier du projet.
 
 ```bash
 pnpm install
@@ -75,7 +80,7 @@ Puis :
 ## Tests
 
 ```bash
-pnpm test        # 65 tests : logique, base SQLite, parcours à l'écran
+pnpm test        # 93 tests : logique, base SQLite, parcours à l'écran
 pnpm typecheck   # vérification TypeScript
 pnpm lint        # ESLint (règles Expo + React Compiler)
 ```
@@ -83,49 +88,64 @@ pnpm lint        # ESLint (règles Expo + React Compiler)
 Les tests sont répartis en deux groupes :
 
 - `__tests__/logic` : chronomètre, minutes, durée, surnoms, équipes, classement, texte de
-  partage, et toutes les requêtes SQL exécutées sur un **vrai moteur SQLite** (better-sqlite3)
-  avec le même schéma que l'application.
+  partage, choix du thème, contrastes des deux palettes (normes WCAG), et toutes les requêtes
+  SQL exécutées sur un **vrai moteur SQLite** (better-sqlite3) avec le même schéma que
+  l'application.
 - `__tests__/ui` : parcours complets rendus avec Expo Router et un temps simulé : création
   du match, saisie des buts, minute figée à l'appui, pause, annulation, fin automatique,
-  statistiques, reprise après fermeture, fin manuelle, historique et suppression.
+  statistiques, reprise après fermeture, fin manuelle, historique et suppression, choix du
+  thème et conservation de ce choix après redémarrage.
 
 ## Générer un APK Android
 
 ### Option 1 : en local (sans compte)
 
 Prérequis : SDK Android (`ANDROID_HOME`) et un JDK 17 ou plus récent (`JAVA_HOME`). Le JDK
-fourni avec Android Studio ou IntelliJ convient.
+fourni avec Android Studio ou IntelliJ convient. Exemple pour un SDK installé dans
+`~/Android/Sdk` et le JDK d'IntelliJ (adapte le chemin du JDK à ta version) :
 
 ```bash
-npx expo prebuild --platform android
+export ANDROID_HOME=$HOME/Android/Sdk
+export JAVA_HOME=/opt/idea-IU-262.8665.337/jbr
+export PATH=$PATH:$ANDROID_HOME/platform-tools
+```
+
+Ces trois lignes valent pour le terminal ouvert. Pour les garder, ajoute-les à la fin de
+`~/.bashrc`. Ensuite, depuis le dossier du projet :
+
+```bash
+pnpm exec expo prebuild --platform android
 ```
 
 ```bash
-cd android && ./gradlew assembleRelease
+cd android && ./gradlew assembleRelease && cd ..
 ```
 
 L'APK se trouve dans `android/app/build/outputs/apk/release/app-release.apk`. Pour l'installer
-sur un téléphone branché en USB (débogage USB activé) :
+sur l'émulateur démarré ou sur un téléphone branché en USB (débogage USB activé) :
 
 ```bash
-adb install android/app/build/outputs/apk/release/app-release.apk
+adb install -r android/app/build/outputs/apk/release/app-release.apk
 ```
+
+`-r` remplace l'application déjà installée **en gardant ses données** (joueurs, matchs). Ne
+désinstalle pas l'ancienne version avant : cela effacerait tout.
 
 Cet APK est signé avec la clé de débogage : parfait pour toi et tes amis, mais pas pour le
 Play Store. Pour une publication, il faut une clé de signature dédiée (voir la doc Expo
 « Build APKs for Android Emulators and devices » ou utiliser EAS, option 2).
 
 Le dossier `android/` est généré : il n'est pas versionné et peut être supprimé et recréé à
-tout moment avec `npx expo prebuild --clean`.
+tout moment avec `pnpm exec expo prebuild --clean`.
 
 ### Option 2 : dans le cloud avec EAS (compte Expo gratuit)
 
 ```bash
-npx eas-cli@latest login
+pnpm dlx eas-cli@latest login
 ```
 
 ```bash
-npx eas-cli@latest build --platform android --profile preview
+pnpm dlx eas-cli@latest build --platform android --profile preview
 ```
 
 Le profil `preview` (voir `eas.json`) produit un APK téléchargeable par lien.
@@ -138,14 +158,14 @@ demande un compte Apple Developer (99 $/an), sauf en passant par Expo Go pour le
 - **Avec EAS (sans Mac)** :
 
   ```bash
-  npx eas-cli@latest build --platform ios --profile preview
+  pnpm dlx eas-cli@latest build --platform ios --profile preview
   ```
 
   EAS guide la création des certificats et enregistre les iPhones de test.
 - **Avec un Mac** :
 
   ```bash
-  npx expo run:ios --configuration Release
+  pnpm exec expo run:ios --configuration Release
   ```
 
 Identifiant de l'application : `com.five.matchs` (modifiable dans `app.json`, à faire avant
@@ -156,7 +176,7 @@ la première publication).
 ```
 src/
   app/                      Écrans (Expo Router, un fichier = une route)
-    _layout.tsx             Navigation, thème sombre, ouverture de la base
+    _layout.tsx             Navigation, thème, ouverture de la base
     index.tsx               Accueil
     new/players.tsx         Joueurs et équipes
     new/duration.tsx        Durée
@@ -164,6 +184,7 @@ src/
     match/[id]/summary.tsx  Statistiques du match
     history.tsx             Matchs précédents
     stats.tsx               Statistiques générales
+    settings.tsx            Réglages (apparence)
   domain/                   Logique métier pure (aucune dépendance à React ou SQLite)
     clock.ts                Chronomètre par horodatages, formatage MM:SS
     minute.ts               Minute de jeu
@@ -172,6 +193,7 @@ src/
     teams.ts                Répartition des équipes
     stats.ts                Classement, score, historique cumulé
     shareText.ts            Texte partagé
+    appearance.ts           Choix du thème : sombre, clair ou automatique
     types.ts                Modèles : Match, Player, MatchPlayer, Goal
   data/                     Persistance SQLite
     db.ts                   Interface d'accès (synchrone)
@@ -181,11 +203,13 @@ src/
     matchRepository.ts      Matchs : création, pause, reprise, fin, liste, suppression
     goalRepository.ts       Buts : capture de l'instant, ajout, correction, suppression
     statsRepository.ts      Statistiques cumulées
+    settingsRepository.ts   Réglages (clé / valeur), dont le thème
   features/                 Composants et hooks propres à un écran
     newMatch/               Brouillon du match (joueurs, équipes, durée)
     liveMatch/              useLiveMatch, saisie du but, tableau, liste des buts
   hooks/                    Accès à la base, horloge d'affichage, retour au premier plan
-  ui/                       Composants réutilisables et thème
+  ui/                       Composants réutilisables, palettes sombre et claire (theme.ts),
+                            fournisseur de thème (ThemeContext.tsx)
 __tests__/                  Tests (voir plus haut)
 ```
 
@@ -200,7 +224,12 @@ __tests__/                  Tests (voir plus haut)
   `elapsed_ms` (temps de jeu à l'appui sur BUT), `recorded_at` (heure réelle de l'appui),
   `updated_at` (correction).
 
-Supprimer un match supprime ses participants et ses buts (`ON DELETE CASCADE`).
+- `settings` : `key`, `value`. Seule clé aujourd'hui : `theme` (`dark` / `light` / `system`).
+  Sans valeur enregistrée, le mode sombre s'applique.
+
+Supprimer un match supprime ses participants et ses buts (`ON DELETE CASCADE`). La table
+`settings` est arrivée avec la version 2 du schéma : une base existante est mise à jour au
+lancement sans perdre ses matchs.
 
 ### Le chronomètre
 
@@ -220,12 +249,17 @@ minuteur est programmé pour l'instant précis de la fin.
 
 - **Expo SDK 58 + Expo Router + TypeScript strict** : stack demandée, build Android et iOS sans
   configuration native manuelle.
-- **expo-sqlite, SQL écrit à la main, API synchrone** : 4 tables seulement, donc pas d'ORM. Les
+- **expo-sqlite, SQL écrit à la main, API synchrone** : 5 tables seulement, donc pas d'ORM. Les
   requêtes prennent une fraction de milliseconde ; l'écriture est terminée avant la mise à jour de
   l'écran, donc deux buts saisis coup sur coup ne peuvent pas se marcher dessus. Journal WAL et
   clés étrangères activés.
 - **Pas de gestionnaire d'état** : la base est la source de vérité. Chaque action est écrite,
   puis l'écran relit l'état. Rien n'existe uniquement en mémoire pendant un match.
+- **Thème sans bibliothèque** : deux palettes de couleurs nommées par rôle (fond, texte,
+  action principale, danger…). Chaque écran déclare ses styles une seule fois avec
+  `createThemedStyles` ; les versions sombre et claire sont calculées au chargement, donc changer
+  de thème ne recalcule rien. Les boîtes de dialogue natives et la barre d'état suivent aussi le
+  thème choisi. Le choix est lu dans la base avant le premier affichage de l'accueil.
 - **Dépendances ajoutées** : `expo-sqlite` (stockage), `expo-crypto` (UUID), `expo-keep-awake`
   (écran allumé pendant le match), `expo-haptics` (vibration à chaque but et à la fin),
   `@expo/vector-icons` (icônes). Tests : `jest-expo`, `@testing-library/react-native`,
@@ -245,3 +279,5 @@ minuteur est programmé pour l'instant précis de la fin.
 - **Pas de modification des joueurs ou des équipes une fois le match lancé**, et pas de
   correction des buts après la fin du match (seulement pendant).
 - **Pas de sauvegarde externe** : désinstaller l'application efface ses données.
+- **Écran de lancement toujours sombre** : il s'affiche avant que l'application puisse lire le
+  réglage enregistré, donc il garde le fond sombre même en mode clair, le temps du chargement.

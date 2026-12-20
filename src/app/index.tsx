@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import * as clock from '@/domain/clock';
 import type { Match } from '@/domain/types';
@@ -10,11 +10,14 @@ import { useDraft } from '@/features/newMatch/DraftContext';
 import { useDb } from '@/hooks/DbContext';
 import { AppButton } from '@/ui/AppButton';
 import { confirm } from '@/ui/confirm';
+import { IconButton } from '@/ui/IconButton';
 import { Logo } from '@/ui/Logo';
 import { Screen } from '@/ui/Screen';
-import { colors, radius, spacing } from '@/ui/theme';
+import { radius, spacing } from '@/ui/theme';
+import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
 
 export default function HomeScreen() {
+  const styles = useStyles();
   const db = useDb();
   const { resetDraft } = useDraft();
   const [active, setActive] = useState<Match | undefined>();
@@ -54,6 +57,14 @@ export default function HomeScreen() {
 
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>
+      <View style={styles.topBar}>
+        <IconButton
+          icon="settings-outline"
+          label="Réglages"
+          onPress={() => router.push('/settings')}
+          testID="open-settings"
+        />
+      </View>
       <View style={styles.hero}>
         <Logo />
       </View>
@@ -88,6 +99,8 @@ export default function HomeScreen() {
 }
 
 function ResumeBanner({ match, now, onPress }: { match: Match; now: number; onPress: () => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const remaining = clock.remainingMs(match, now);
   const paused = match.status === 'paused';
   return (
@@ -110,7 +123,14 @@ function ResumeBanner({ match, now, onPress }: { match: Match; now: number; onPr
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
+  // À gauche : le coin droit est occupé par le bouton des outils de développement dans Expo Go.
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+    marginTop: -spacing.sm,
+    marginLeft: -spacing.sm,
+  },
   hero: { flex: 1, minHeight: 260, alignItems: 'center', justifyContent: 'center' },
   actions: { gap: spacing.md },
   banner: {
@@ -123,4 +143,4 @@ const styles = StyleSheet.create({
   },
   bannerTitle: { color: colors.onPrimary, fontSize: 17, fontWeight: '800' },
   bannerText: { color: colors.onPrimary, fontSize: 14, opacity: 0.8 },
-});
+}));

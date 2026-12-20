@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { TeamSide } from '@/domain/types';
-import { colors, font, spacing } from '@/ui/theme';
+import { font, spacing } from '@/ui/theme';
+import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
 
 export function ScoreHeader({
   teamNames,
@@ -12,6 +13,8 @@ export function ScoreHeader({
   score: Record<TeamSide, number>;
   big?: boolean;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View
       style={styles.row}
@@ -32,9 +35,9 @@ export function ScoreHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   name: { flex: 1, fontSize: 16, fontWeight: '800' },
   score: { color: colors.text, fontSize: 30, fontWeight: '900', ...font.tabular },
   scoreBig: { fontSize: 44 },
-});
+}));
