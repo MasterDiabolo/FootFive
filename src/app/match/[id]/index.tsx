@@ -66,6 +66,7 @@ export default function LiveMatchScreen() {
   const teamNames = { A: match.teamAName, B: match.teamBName };
   const finished = match.status === 'finished';
   const paused = match.status === 'paused';
+  const halfTimeBreak = paused && match.halfTime === 'break';
 
   const onGoalPress = () => {
     // La minute est figée ICI, avant même l'ouverture de la liste des joueurs.
@@ -116,7 +117,14 @@ export default function LiveMatchScreen() {
   const onOtherTeams = () => {
     const current = getMatchDetails(db, match.id);
     if (!current) return;
-    setDraft(() => draftFromMatch(current.players, teamNames, initialDurationMinutes(current.match)));
+    setDraft(() =>
+      draftFromMatch(
+        current.players,
+        teamNames,
+        initialDurationMinutes(current.match),
+        current.match.halfTime !== 'none',
+      ),
+    );
     router.replace('/new/players');
   };
 
@@ -209,7 +217,11 @@ export default function LiveMatchScreen() {
       testID="live-screen"
     >
       {/* Le titre est remis à jour : après une prolongation, l'écran de fin a changé le titre. */}
-      <Stack.Screen options={{ title: match.extraTimeMs > 0 ? 'Prolongation' : 'Match en cours' }} />
+      <Stack.Screen
+        options={{
+          title: halfTimeBreak ? 'Mi-temps' : match.extraTimeMs > 0 ? 'Prolongation' : 'Match en cours',
+        }}
+      />
       {finished || !screen.keepAwake ? null : <KeepAwake />}
 
       <View style={styles.top}>
@@ -228,7 +240,9 @@ export default function LiveMatchScreen() {
             {formatRemaining(derived.remainingMs)}
           </Text>
           <Text style={styles.elapsed} testID="clock-elapsed">
-            {paused ? '⏸ EN PAUSE · ' : ''}
+            {halfTimeBreak ? '⏸ MI-TEMPS · ' : paused ? '⏸ EN PAUSE · ' : ''}
+            {match.halfTime === 'pending' && !paused ? '1re mi-temps · ' : ''}
+            {match.halfTime === 'done' && match.extraTimeMs === 0 ? '2e mi-temps · ' : ''}
             {match.extraTimeMs > 0 ? `Prolongation +${formatDuration(match.extraTimeMs)} · ` : ''}Écoulé{' '}
             {formatElapsed(derived.elapsedMs)} / {formatElapsed(match.plannedDurationMs)}
           </Text>
@@ -236,7 +250,7 @@ export default function LiveMatchScreen() {
         <View style={styles.controls}>
           {paused ? (
             <AppButton
-              label="Reprendre"
+              label={halfTimeBreak ? '2e mi-temps' : 'Reprendre'}
               icon="play"
               onPress={actions.resume}
               style={styles.flex}

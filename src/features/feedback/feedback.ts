@@ -39,6 +39,16 @@ export function matchEndFeedback(prefs: SoundPreferences): void {
   if (prefs.vibrations) Vibration.vibrate(MATCH_END_VIBRATION_PATTERN);
 }
 
+/** Vibration de la mi-temps : deux coups brefs. */
+export const HALF_TIME_VIBRATION_PATTERN = [0, 400, 200, 400];
+
+/** Mi-temps, application à l'écran : coup de sifflet et vibration brève. */
+export function halfTimeFeedback(prefs: SoundPreferences): void {
+  if (AppState.currentState !== 'active') return;
+  if (prefs.endWhistle) playSound('whistle');
+  if (prefs.vibrations) Vibration.vibrate(HALF_TIME_VIBRATION_PATTERN);
+}
+
 /** Écoute d'un son depuis les réglages. */
 export function previewGoalSound(sound: GoalSoundId): void {
   playSound(sound);

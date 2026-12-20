@@ -1,3 +1,5 @@
+import type { HalfTimeState } from './halfTime';
+
 export type TeamSide = 'A' | 'B';
 
 export type MatchStatus = 'running' | 'paused' | 'finished';
@@ -28,6 +30,8 @@ export interface Match {
   teamBName: string;
   /** Prolongations ajoutées après la fin du temps prévu (déjà comprises dans plannedDurationMs). */
   extraTimeMs: number;
+  /** Mi-temps facultative : à venir, en cours, passée, ou aucune. */
+  halfTime: HalfTimeState;
 }
 
 export interface MatchPlayer {

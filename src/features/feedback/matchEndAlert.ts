@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import {
   FINAL_WHISTLE_FILE,
@@ -123,8 +123,9 @@ async function applyMatchEndAlert(
 
   const plan = planMatchEndAlert(details, prefs, Date.now());
   if (!plan) {
-    // Match terminé : on retire aussi l'alerte restée dans le volet des notifications.
-    if (details?.match.status === 'finished') {
+    // Match terminé ou à la mi-temps, application à l'écran : l'alerte restée dans le volet des
+    // notifications ne sert plus. (En arrière-plan, on la laisse : la retirer couperait son son.)
+    if (details && details.match.status !== 'running' && AppState.currentState === 'active') {
       await Notifications.dismissNotificationAsync(MATCH_END_ALERT_PREFIX + details.match.id);
     }
     return;

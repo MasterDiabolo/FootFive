@@ -1,4 +1,5 @@
 import * as clock from '@/domain/clock';
+import { halfTimePoint, isHalfTimeDue, parseHalfTimeState } from '@/domain/halfTime';
 import { cleanTeamName } from '@/domain/teams';
 import type {
   EndReason,
@@ -28,6 +29,7 @@ interface MatchRow {
   team_a_name: string;
   team_b_name: string;
   extra_time_ms: number;
+  half_time: string;
 }
 
 interface MatchPlayerRow {
@@ -62,6 +64,7 @@ const toMatch = (r: MatchRow): Match => ({
   teamAName: r.team_a_name,
   teamBName: r.team_b_name,
   extraTimeMs: r.extra_time_ms,
+  halfTime: parseHalfTimeState(r.half_time),
 });
 
 const toMatchPlayer = (r: MatchPlayerRow): MatchPlayer => ({
@@ -86,6 +89,8 @@ export interface NewMatchInput {
   players: { nickname: string; team: TeamSide }[];
   durationMinutes: number;
   teamNames: Record<TeamSide, string>;
+  /** Arrêt automatique du chrono à la moitié du temps. */
+  halfTime?: boolean;
 }
 
 export class MatchError extends Error {}
@@ -104,8 +109,8 @@ export function createMatch(db: Db, input: NewMatchInput, now: number): Match {
     const plannedDurationMs = input.durationMinutes * 60_000;
     db.run(
       `INSERT INTO matches (id, status, planned_duration_ms, created_at, started_at,
-                            elapsed_before_pause_ms, running_since, team_a_name, team_b_name)
-       VALUES (?, 'running', ?, ?, ?, 0, ?, ?, ?)`,
+                            elapsed_before_pause_ms, running_since, team_a_name, team_b_name, half_time)
+       VALUES (?, 'running', ?, ?, ?, 0, ?, ?, ?, ?)`,
       [
         id,
         plannedDurationMs,
@@ -114,6 +119,7 @@ export function createMatch(db: Db, input: NewMatchInput, now: number): Match {
         now,
         cleanTeamName(input.teamNames.A, 'A'),
         cleanTeamName(input.teamNames.B, 'B'),
+        input.halfTime ? 'pending' : 'none',
       ],
     );
     const seen = new Set<string>();
@@ -157,9 +163,9 @@ export function getActiveMatch(db: Db): Match | undefined {
 }
 
 export function pauseMatch(db: Db, id: string, now: number): Match {
-  const match = requireMatch(db, id);
+  // Mi-temps ou fin passées entre-temps : elles s'appliquent d'abord, à leur instant exact.
+  const match = finishExpiredMatch(db, id, now);
   if (match.status !== 'running') return match;
-  if (clock.isExpired(match, now)) return finishExpiredMatch(db, id, now);
   const next = clock.pause(match, now);
   db.run(
     "UPDATE matches SET status = 'paused', elapsed_before_pause_ms = ?, running_since = NULL WHERE id = ?",
@@ -171,7 +177,35 @@ export function pauseMatch(db: Db, id: string, now: number): Match {
 export function resumeMatch(db: Db, id: string, now: number): Match {
   const match = requireMatch(db, id);
   if (match.status !== 'paused') return match;
-  db.run("UPDATE matches SET status = 'running', running_since = ? WHERE id = ?", [now, id]);
+  // Reprise après la mi-temps : c'est la deuxième mi-temps.
+  db.run(
+    `UPDATE matches SET status = 'running', running_since = ?,
+            half_time = CASE WHEN half_time = 'break' THEN 'done' ELSE half_time END
+      WHERE id = ?`,
+    [now, id],
+  );
+  return requireMatch(db, id);
+}
+
+/**
+ * Si la moitié du temps est passée, met le match à la mi-temps : chrono arrêté à la moitié
+ * pile, même si l'application était fermée ou en arrière-plan à ce moment-là.
+ */
+export function applyHalfTime(db: Db, id: string, now: number): Match {
+  const match = requireMatch(db, id);
+  if (!isHalfTimeDue(match, now)) return match;
+  const half = halfTimePoint(match);
+  if (match.elapsedBeforePauseMs >= half) {
+    // Ne devrait pas arriver ; on ne fait jamais reculer le chrono.
+    db.run("UPDATE matches SET half_time = 'done' WHERE id = ?", [id]);
+  } else {
+    db.run(
+      `UPDATE matches SET status = 'paused', elapsed_before_pause_ms = ?, running_since = NULL,
+              half_time = 'break'
+        WHERE id = ?`,
+      [half, id],
+    );
+  }
   return requireMatch(db, id);
 }
 
@@ -181,7 +215,8 @@ export function resumeMatch(db: Db, id: string, now: number): Match {
  * fermée ou en arrière-plan à ce moment-là.
  */
 export function finishExpiredMatch(db: Db, id: string, now: number): Match {
-  const match = requireMatch(db, id);
+  // La mi-temps arrête le chrono avant la fin : si elle est passée, c'est elle qui s'applique.
+  const match = applyHalfTime(db, id, now);
   if (match.status !== 'running' || !clock.isExpired(match, now)) return match;
   const endedAt = clock.expiryTimestamp(match) ?? now;
   db.run(
@@ -195,9 +230,8 @@ export function finishExpiredMatch(db: Db, id: string, now: number): Match {
 
 /** Fin manuelle, avant la fin du chrono. */
 export function finishMatchManually(db: Db, id: string, now: number): Match {
-  const match = requireMatch(db, id);
+  const match = finishExpiredMatch(db, id, now);
   if (match.status === 'finished') return match;
-  if (match.status === 'running' && clock.isExpired(match, now)) return finishExpiredMatch(db, id, now);
   const played = clock.elapsedMs(match, now);
   db.run(
     `UPDATE matches SET status = 'finished', ended_at = ?, elapsed_before_pause_ms = ?,
@@ -285,6 +319,7 @@ export function createRematch(db: Db, matchId: string, now: number): Match {
       })),
       durationMinutes: initialDurationMinutes(details.match),
       teamNames: { A: details.match.teamAName, B: details.match.teamBName },
+      halfTime: details.match.halfTime !== 'none',
     },
     now,
   );

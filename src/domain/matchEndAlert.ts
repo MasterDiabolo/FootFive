@@ -1,4 +1,5 @@
 import { expiryTimestamp } from './clock';
+import { halfTimeTimestamp } from './halfTime';
 import type { SoundPreferences } from './sounds';
 import { teamScore } from './stats';
 import type { MatchDetails } from './types';
@@ -67,16 +68,30 @@ export function planMatchEndAlert(
   if (!details || details.match.status !== 'running') return null;
   const channel = channelFor(prefs);
   if (!channel) return null;
-  const at = expiryTimestamp(details.match);
-  if (at === null || at <= now) return null;
   const { match } = details;
   const score = teamScore(details.goals);
+  const scoreLine = `${match.teamAName} ${score.A} – ${score.B} ${match.teamBName}`;
+  // Mi-temps à venir : c'est elle qui arrive d'abord (le chrono s'y arrête).
+  const half = halfTimeTimestamp(match);
+  if (half !== null) {
+    if (half <= now) return null;
+    return {
+      identifier: MATCH_END_ALERT_PREFIX + match.id,
+      at: half,
+      channel,
+      title: 'Mi-temps',
+      body: `Fin de la première mi-temps. ${scoreLine}`,
+      matchId: match.id,
+    };
+  }
+  const at = expiryTimestamp(match);
+  if (at === null || at <= now) return null;
   return {
     identifier: MATCH_END_ALERT_PREFIX + match.id,
     at,
     channel,
     title: 'Fin du match',
-    body: `Le temps est écoulé. ${match.teamAName} ${score.A} – ${score.B} ${match.teamBName}`,
+    body: `Le temps est écoulé. ${scoreLine}`,
     matchId: match.id,
   };
 }

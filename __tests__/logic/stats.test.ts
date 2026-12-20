@@ -34,6 +34,7 @@ const match: Match = {
   teamAName: 'Verts',
   teamBName: 'Blancs',
   extraTimeMs: 0,
+  halfTime: 'none',
 };
 
 // Ordre d'insertion volontairement mélangé

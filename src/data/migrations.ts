@@ -62,6 +62,11 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE matches ADD COLUMN extra_time_ms INTEGER NOT NULL DEFAULT 0;
   `,
+  // v4 : mi-temps facultative (voir domain/halfTime.ts)
+  `
+  ALTER TABLE matches ADD COLUMN half_time TEXT NOT NULL DEFAULT 'none'
+    CHECK (half_time IN ('none', 'pending', 'break', 'done'));
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

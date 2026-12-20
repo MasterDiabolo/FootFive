@@ -10,9 +10,11 @@ import {
   DURATION_MIN_MIN,
   increaseDuration,
 } from '@/domain/duration';
+import { formatClock } from '@/domain/clock';
 import { createMatch } from '@/data/matchRepository';
 import { requestAlertPermission } from '@/features/feedback/matchEndAlert';
 import { useDraft } from '@/features/newMatch/DraftContext';
+import { SettingsGroup, SwitchRow } from '@/features/settings/SettingsRows';
 import { usePreferences } from '@/features/settings/PreferencesContext';
 import { useDb } from '@/hooks/DbContext';
 import { AppButton } from '@/ui/AppButton';
@@ -44,6 +46,7 @@ export default function DurationScreen() {
           players: draft.players.map((p) => ({ nickname: p.nickname, team: p.team })),
           durationMinutes: minutes,
           teamNames: draft.teamNames,
+          halfTime: draft.halfTime,
         },
         Date.now(),
       );
@@ -61,7 +64,6 @@ export default function DurationScreen() {
 
   return (
     <Screen
-      scroll={false}
       footer={
         <AppButton
           label="LANCER LE MATCH"
@@ -102,6 +104,19 @@ export default function DurationScreen() {
         <Muted>
           Par tranches de 5 minutes, de {DURATION_MIN_MIN} à {DURATION_MAX_MIN} minutes.
         </Muted>
+        <View style={styles.options}>
+          <SettingsGroup>
+            <SwitchRow
+              first
+              label="Mi-temps"
+              description={`Le chrono s’arrête tout seul à ${formatClock((minutes * 60_000) / 2)}, avec un coup de sifflet. Tu lances la 2e mi-temps quand tu veux.`}
+              icon="pause-circle-outline"
+              value={draft.halfTime}
+              onChange={(halfTime) => setDraft((d) => ({ ...d, halfTime }))}
+              testID="half-time"
+            />
+          </SettingsGroup>
+        </View>
       </View>
     </Screen>
   );
@@ -113,4 +128,5 @@ const useStyles = createThemedStyles((colors) => ({
   valueBox: { alignItems: 'center', minWidth: 150 },
   value: { color: colors.text, fontSize: 96, fontWeight: '900', lineHeight: 104, ...font.tabular },
   unit: { color: colors.textMuted, fontSize: 18, fontWeight: '600' },
+  options: { alignSelf: 'stretch' },
 }));

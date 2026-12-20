@@ -15,12 +15,15 @@ export interface Draft {
   players: DraftPlayer[];
   teamNames: Record<TeamSide, string>;
   durationMinutes: number;
+  /** Arrêt automatique du chrono à la moitié du temps. */
+  halfTime: boolean;
 }
 
 export const emptyDraft = (): Draft => ({
   players: [],
   teamNames: { ...DEFAULT_TEAM_NAMES },
   durationMinutes: DURATION_DEFAULT_MIN,
+  halfTime: false,
 });
 
 export type DraftResult = { ok: true; draft: Draft } | { ok: false; error: NicknameError };
@@ -94,10 +97,12 @@ export function draftFromMatch(
   players: readonly { nickname: string; team: TeamSide }[],
   teamNames: Record<TeamSide, string>,
   durationMinutes: number,
+  halfTime = false,
 ): Draft {
   return {
     players: players.map((p) => ({ key: nextKey(), nickname: p.nickname, team: p.team })),
     teamNames: { ...teamNames },
     durationMinutes,
+    halfTime,
   };
 }

@@ -115,7 +115,9 @@ export default function SummaryScreen() {
           icon="people-outline"
           variant="secondary"
           onPress={() => {
-            setDraft(() => draftFromMatch(players, teamNames, initialDurationMinutes(match)));
+            setDraft(() =>
+              draftFromMatch(players, teamNames, initialDurationMinutes(match), match.halfTime !== 'none'),
+            );
             router.push('/new/players');
           }}
           testID="replay-with-players"

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import * as clock from '@/domain/clock';
+import { halfTimeTimestamp } from '@/domain/halfTime';
 import { buildTimeline, rankScorers, teamScore } from '@/domain/stats';
 import type { MatchDetails, TeamSide } from '@/domain/types';
 import { addGoal, captureGoalMoment, deleteGoal, updateGoal, type GoalCapture } from '@/data/goalRepository';
@@ -12,7 +13,12 @@ import {
   pauseMatch,
   resumeMatch,
 } from '@/data/matchRepository';
-import { goalPressedFeedback, goalRecordedFeedback, matchEndFeedback } from '@/features/feedback/feedback';
+import {
+  goalPressedFeedback,
+  goalRecordedFeedback,
+  halfTimeFeedback,
+  matchEndFeedback,
+} from '@/features/feedback/feedback';
 import { syncMatchEndAlert } from '@/features/feedback/matchEndAlert';
 import { preloadSounds } from '@/features/feedback/sounds';
 import { usePreferences } from '@/features/settings/PreferencesContext';
@@ -71,6 +77,20 @@ export function useLiveMatch(matchId: string) {
     );
     return () => clearTimeout(timer);
   }, [expiry, refresh, sounds]);
+
+  // Mi-temps : même principe, le chrono s'arrête tout seul à la moitié pile.
+  const halfTime = match && running ? halfTimeTimestamp(match) : null;
+  useEffect(() => {
+    if (halfTime === null) return;
+    const timer = setTimeout(
+      () => {
+        refresh();
+        if (Date.now() - halfTime < 2000) halfTimeFeedback(sounds);
+      },
+      Math.max(0, halfTime - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [halfTime, refresh, sounds]);
 
   const derived = useMemo(() => {
     if (!details) return undefined;

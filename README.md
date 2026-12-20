@@ -22,7 +22,7 @@ les données restent sur le téléphone, dans une base SQLite.
 |---|---|
 | Accueil | Nouveau match, matchs précédents, statistiques générales. Bandeau « Reprendre le match en cours » si un match n'est pas terminé. Roue dentée en haut à gauche pour ouvrir les réglages. |
 | Joueurs | Ajout par surnom (vide et doublons refusés, casse et accents ignorés), modification, suppression, suggestions des joueurs déjà connus, deux équipes renommables, changement d'équipe d'un joueur. **Tirage au sort** (équipes à un joueur près) ou **Équilibrer** : répartition selon les statistiques, qui affiche l'écart de niveau restant ; un nouvel appui propose une autre composition aussi équilibrée s'il y en a une. Au moins 2 joueurs et 1 joueur par équipe. |
-| Durée | 40 min par défaut, de 5 à 120 min par tranches de 5. |
+| Durée | 40 min par défaut, de 5 à 120 min par tranches de 5. **Mi-temps** facultative : le chrono s'arrête tout seul à la moitié pile (sifflet, vibration, notification si l'écran est éteint), puis bouton « 2e mi-temps ». |
 | Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). **Grand tableau de score** : un panneau par équipe, à sa couleur, lisible de loin. Classement des buteurs en direct, derniers buts avec correction et annulation (confirmée). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé (au choix) et luminosité baissée au minimum après un temps sans toucher l'écran, rétablie au premier toucher. Son et vibration à chaque but, coup de sifflet final et longue vibration à la fin, **y compris écran éteint** (notification programmée pour l'heure exacte de fin). |
 | Fin du match | Score en grand. **Revanche** en un tap (mêmes joueurs, mêmes équipes, même durée, lancée tout de suite), **prolongation** de 2, 5 ou 10 min (si le match est allé au bout du temps ; les buts restent, le chrono repart), **Autres équipes** (mêmes joueurs à répartir), statistiques, accueil. |
 | Statistiques du match | Score, vainqueur, durée prévue / jouée, total de buts, participants, classement avec ex æquo au même rang, historique chronologique avec buts cumulés, partage natif. Prolongation indiquée à part. Bouton **Rejouer avec ces joueurs** (deuxième match enchaîné, équipes modifiables). |
@@ -82,7 +82,7 @@ Puis :
 ## Tests
 
 ```bash
-pnpm test        # 165 tests : logique, base SQLite, parcours à l'écran
+pnpm test        # 170 tests : logique, base SQLite, parcours à l'écran
 pnpm typecheck   # vérification TypeScript
 pnpm lint        # ESLint (règles Expo + React Compiler)
 ```
