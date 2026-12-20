@@ -301,7 +301,7 @@ describe('migrations', () => {
     const db = createTestDb();
     const { migrate, SCHEMA_VERSION } = require('@/data/migrations');
     expect(() => migrate(db)).not.toThrow();
-    expect(SCHEMA_VERSION).toBe(2);
+    expect(SCHEMA_VERSION).toBe(3);
     expect(db.get<{ user_version: number }>('PRAGMA user_version')!.user_version).toBe(SCHEMA_VERSION);
   });
 });

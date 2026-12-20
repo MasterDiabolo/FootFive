@@ -33,6 +33,7 @@ const match: Match = {
   endReason: 'timer',
   teamAName: 'Verts',
   teamBName: 'Blancs',
+  extraTimeMs: 0,
 };
 
 // Ordre d'insertion volontairement mélangé

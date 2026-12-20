@@ -35,6 +35,7 @@ export function buildShareText({ match, players, goals }: MatchDetails, playedDu
   lines.push(
     `Durée : ${formatDuration(playedDurationMs)} jouées sur ${formatDuration(match.plannedDurationMs)}`,
   );
+  if (match.extraTimeMs > 0) lines.push(`dont ${formatDuration(match.extraTimeMs)} de prolongation`);
   lines.push(`${goalsLabel(goals.length)} · ${players.length} joueurs`);
   lines.push('');
   lines.push('🏆 Classement des buteurs');

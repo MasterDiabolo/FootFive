@@ -27,6 +27,7 @@ interface MatchRow {
   end_reason: EndReason | null;
   team_a_name: string;
   team_b_name: string;
+  extra_time_ms: number;
 }
 
 interface MatchPlayerRow {
@@ -60,6 +61,7 @@ const toMatch = (r: MatchRow): Match => ({
   endReason: r.end_reason,
   teamAName: r.team_a_name,
   teamBName: r.team_b_name,
+  extraTimeMs: r.extra_time_ms,
 });
 
 const toMatchPlayer = (r: MatchPlayerRow): MatchPlayer => ({
@@ -253,6 +255,70 @@ export function listFinishedMatches(db: Db): MatchListItem[] {
       scoreA: r.score_a,
       scoreB: r.score_b,
     }));
+}
+
+/** Durée prévue au départ, sans les prolongations, en minutes. */
+export const initialDurationMinutes = (match: Match) =>
+  Math.round((match.plannedDurationMs - match.extraTimeMs) / 60_000);
+
+/**
+ * Revanche : nouveau match avec les mêmes joueurs, les mêmes équipes, les mêmes noms
+ * d'équipes et la même durée (sans les prolongations), lancé tout de suite.
+ */
+export function createRematch(db: Db, matchId: string, now: number): Match {
+  const details = getMatchDetails(db, matchId);
+  if (!details) throw new MatchError('Match introuvable.');
+  if (details.match.status !== 'finished') throw new MatchError('Ce match n’est pas terminé.');
+  const active = getActiveMatch(db);
+  if (active) throw new MatchError('Un match est déjà en cours.');
+  const current = new Map(
+    db
+      .all<{ id: string; nickname: string }>('SELECT id, nickname FROM players')
+      .map((p) => [p.id, p.nickname]),
+  );
+  return createMatch(
+    db,
+    {
+      players: details.players.map((p) => ({
+        nickname: current.get(p.playerId) ?? p.nickname,
+        team: p.team,
+      })),
+      durationMinutes: initialDurationMinutes(details.match),
+      teamNames: { A: details.match.teamAName, B: details.match.teamBName },
+    },
+    now,
+  );
+}
+
+/** Prolongations proposées, en minutes. */
+export const EXTRA_TIME_CHOICES = [2, 5, 10] as const;
+
+/**
+ * Prolongation : rouvre le dernier match, terminé au bout du temps, et relance le chrono pour
+ * `minutes` de plus.
+ * Les buts déjà marqués restent ; le temps joué repart de la fin du match.
+ */
+export function extendMatch(db: Db, matchId: string, minutes: number, now: number): Match {
+  const match = requireMatch(db, matchId);
+  if (match.status !== 'finished') throw new MatchError('Ce match n’est pas terminé.');
+  if (match.endReason !== 'timer')
+    throw new MatchError('Seul un match allé au bout du temps peut être prolongé.');
+  if (!Number.isInteger(minutes) || minutes <= 0 || minutes > 60) throw new MatchError('Durée invalide.');
+  if (getActiveMatch(db)) throw new MatchError('Un match est déjà en cours.');
+  const newer = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM matches WHERE started_at > ?', [
+    match.startedAt,
+  ]);
+  if ((newer?.n ?? 0) > 0) throw new MatchError('Seul le dernier match peut être prolongé.');
+  const played = match.playedDurationMs ?? match.elapsedBeforePauseMs;
+  const extra = minutes * 60_000;
+  db.run(
+    `UPDATE matches SET status = 'running', planned_duration_ms = ?, elapsed_before_pause_ms = ?,
+            running_since = ?, ended_at = NULL, played_duration_ms = NULL, end_reason = NULL,
+            extra_time_ms = extra_time_ms + ?
+      WHERE id = ?`,
+    [played + extra, played, now, extra, matchId],
+  );
+  return requireMatch(db, matchId);
 }
 
 /** Supprime un match ; ses participants et ses buts partent avec (ON DELETE CASCADE). */

@@ -4,18 +4,27 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatElapsed, formatRemaining } from '@/domain/clock';
+import { formatDuration, formatElapsed, formatRemaining } from '@/domain/clock';
 import { formatMinute, goalMinuteLabel } from '@/domain/minute';
 import { dimDelayMs } from '@/domain/screen';
 import type { TimelineRow } from '@/domain/stats';
 import type { GoalCapture } from '@/data/goalRepository';
+import {
+  createRematch,
+  EXTRA_TIME_CHOICES,
+  getMatchDetails,
+  initialDurationMinutes,
+} from '@/data/matchRepository';
 import { GoalList } from '@/features/liveMatch/GoalList';
 import { GoalSheet } from '@/features/liveMatch/GoalSheet';
 import { Scoreboard } from '@/features/liveMatch/Scoreboard';
 import { TeamScoreboard } from '@/features/liveMatch/TeamScoreboard';
 import { useLiveMatch } from '@/features/liveMatch/useLiveMatch';
+import { draftFromMatch } from '@/features/newMatch/draft';
+import { useDraft } from '@/features/newMatch/DraftContext';
 import { useAutoDim } from '@/features/screen/useAutoDim';
 import { usePreferences } from '@/features/settings/PreferencesContext';
+import { useDb } from '@/hooks/DbContext';
 import { AppButton } from '@/ui/AppButton';
 import { confirm, showError } from '@/ui/confirm';
 import { EmptyState } from '@/ui/EmptyState';
@@ -38,6 +47,8 @@ export default function LiveMatchScreen() {
   const { details, derived, actions } = useLiveMatch(id);
   const [sheet, setSheet] = useState<SheetState>(null);
   const { screen } = usePreferences();
+  const db = useDb();
+  const { setDraft } = useDraft();
   const over = !details || details.match.status === 'finished';
   // Pas de baisse de luminosité pendant le choix du buteur (la fenêtre de choix capte les touchers).
   const onTouch = useAutoDim(sheet === null ? dimDelayMs(screen, over) : null);
@@ -93,6 +104,30 @@ export default function LiveMatchScreen() {
       onConfirm: actions.finish,
     });
 
+  const onRematch = () => {
+    try {
+      const next = createRematch(db, match.id, Date.now());
+      router.replace(`/match/${next.id}`);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
+  const onOtherTeams = () => {
+    const current = getMatchDetails(db, match.id);
+    if (!current) return;
+    setDraft(() => draftFromMatch(current.players, teamNames, initialDurationMinutes(current.match)));
+    router.replace('/new/players');
+  };
+
+  const onExtend = (minutes: number) => {
+    try {
+      actions.extend(minutes);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
   // Si le chrono atteint zéro pendant le choix du buteur, on laisse finir la saisie avant l'écran de fin.
   if (finished && sheet === null) {
     return (
@@ -104,19 +139,63 @@ export default function LiveMatchScreen() {
           <TeamScoreboard teamNames={teamNames} score={derived.score} big />
           <Muted>
             {match.endReason === 'timer'
-              ? 'Fin du temps réglementaire'
+              ? match.extraTimeMs > 0
+                ? `Fin de la prolongation (${formatDuration(match.extraTimeMs)})`
+                : 'Fin du temps réglementaire'
               : 'Match arrêté avant la fin du chrono'}
           </Muted>
+          {match.endReason === 'timer' ? (
+            <View style={styles.extraBox}>
+              <Muted>Prolongation :</Muted>
+              <View style={styles.extraRow}>
+                {EXTRA_TIME_CHOICES.map((m) => (
+                  <AppButton
+                    key={m}
+                    label={`+${m} min`}
+                    variant="secondary"
+                    onPress={() => onExtend(m)}
+                    style={styles.flex}
+                    testID={`extend-${m}`}
+                    accessibilityHint={`Relance le chrono pour ${m} minutes de plus`}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
         </View>
         <View style={styles.endActions}>
           <AppButton
-            label="VOIR LES STATISTIQUES"
-            icon="stats-chart"
+            label="REVANCHE"
+            icon="refresh"
             size="lg"
+            onPress={onRematch}
+            testID="rematch"
+            accessibilityHint="Relance tout de suite un match avec les mêmes joueurs et les mêmes équipes"
+          />
+          <AppButton
+            label="Voir les statistiques"
+            icon="stats-chart"
+            variant="secondary"
             onPress={() => router.replace(`/match/${match.id}/summary`)}
             testID="see-stats"
           />
-          <AppButton label="Accueil" variant="ghost" onPress={() => router.replace('/')} />
+          <View style={styles.extraRow}>
+            <AppButton
+              label="Autres équipes"
+              icon="people-outline"
+              variant="ghost"
+              onPress={onOtherTeams}
+              style={styles.flex}
+              testID="other-teams"
+            />
+            <AppButton
+              label="Accueil"
+              icon="home-outline"
+              variant="ghost"
+              onPress={() => router.replace('/')}
+              style={styles.flex}
+            />
+          </View>
         </View>
       </SafeAreaView>
     );
@@ -129,6 +208,8 @@ export default function LiveMatchScreen() {
       onTouchStart={onTouch}
       testID="live-screen"
     >
+      {/* Le titre est remis à jour : après une prolongation, l'écran de fin a changé le titre. */}
+      <Stack.Screen options={{ title: match.extraTimeMs > 0 ? 'Prolongation' : 'Match en cours' }} />
       {finished || !screen.keepAwake ? null : <KeepAwake />}
 
       <View style={styles.top}>
@@ -147,8 +228,9 @@ export default function LiveMatchScreen() {
             {formatRemaining(derived.remainingMs)}
           </Text>
           <Text style={styles.elapsed} testID="clock-elapsed">
-            {paused ? '⏸ EN PAUSE · ' : ''}Écoulé {formatElapsed(derived.elapsedMs)} /{' '}
-            {formatElapsed(match.plannedDurationMs)}
+            {paused ? '⏸ EN PAUSE · ' : ''}
+            {match.extraTimeMs > 0 ? `Prolongation +${formatDuration(match.extraTimeMs)} · ` : ''}Écoulé{' '}
+            {formatElapsed(derived.elapsedMs)} / {formatElapsed(match.plannedDurationMs)}
           </Text>
         </View>
         <View style={styles.controls}>
@@ -263,4 +345,6 @@ const useStyles = createThemedStyles((colors) => ({
   endWhistle: { fontSize: 64 },
   endTitle: { color: colors.text, fontSize: 32, fontWeight: '900', letterSpacing: 2 },
   endActions: { padding: spacing.lg, gap: spacing.sm },
+  extraBox: { alignSelf: 'stretch', gap: spacing.xs, alignItems: 'center' },
+  extraRow: { flexDirection: 'row', gap: spacing.sm, alignSelf: 'stretch' },
 }));

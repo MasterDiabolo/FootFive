@@ -26,6 +26,8 @@ export interface Match {
   endReason: EndReason | null;
   teamAName: string;
   teamBName: string;
+  /** Prolongations ajoutées après la fin du temps prévu (déjà comprises dans plannedDurationMs). */
+  extraTimeMs: number;
 }
 
 export interface MatchPlayer {

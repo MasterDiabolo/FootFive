@@ -88,3 +88,16 @@ export function balancePlayers(
 /** Empreinte de la composition : sert à savoir si elle a changé depuis l'équilibrage. */
 export const lineupSignature = (draft: Draft) =>
   draft.players.map((p) => `${p.nickname}:${p.team}`).join('|');
+
+/** Brouillon pré-rempli avec les joueurs, les équipes et la durée d'un match précédent. */
+export function draftFromMatch(
+  players: readonly { nickname: string; team: TeamSide }[],
+  teamNames: Record<TeamSide, string>,
+  durationMinutes: number,
+): Draft {
+  return {
+    players: players.map((p) => ({ key: nextKey(), nickname: p.nickname, team: p.team })),
+    teamNames: { ...teamNames },
+    durationMinutes,
+  };
+}

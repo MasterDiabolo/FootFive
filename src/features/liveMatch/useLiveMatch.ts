@@ -5,6 +5,7 @@ import { buildTimeline, rankScorers, teamScore } from '@/domain/stats';
 import type { MatchDetails, TeamSide } from '@/domain/types';
 import { addGoal, captureGoalMoment, deleteGoal, updateGoal, type GoalCapture } from '@/data/goalRepository';
 import {
+  extendMatch,
   finishExpiredMatch,
   finishMatchManually,
   getMatchDetails,
@@ -97,6 +98,11 @@ export function useLiveMatch(matchId: string) {
         finishMatchManually(db, matchId, Date.now());
         refresh();
         matchEndFeedback(sounds);
+      },
+      /** Prolongation : le match repart pour `minutes` de plus. */
+      extend: (minutes: number) => {
+        extendMatch(db, matchId, minutes, Date.now());
+        refresh();
       },
       /** À appeler au moment même de l'appui sur BUT. null si le match est terminé. */
       captureGoal: (): GoalCapture | null => {

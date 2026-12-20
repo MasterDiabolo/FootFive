@@ -4,7 +4,7 @@ import type { Db } from './db';
  * Migrations successives. L'index + 1 est la version du schéma, stockée dans
  * `PRAGMA user_version`. Ne jamais modifier une migration publiée : en ajouter une.
  */
-const MIGRATIONS: string[] = [
+export const MIGRATIONS: readonly string[] = [
   `
   CREATE TABLE players (
     id TEXT PRIMARY KEY NOT NULL,
@@ -57,6 +57,10 @@ const MIGRATIONS: string[] = [
     key TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL
   );
+  `,
+  // v3 : prolongations (temps ajouté après la fin, déjà compris dans planned_duration_ms)
+  `
+  ALTER TABLE matches ADD COLUMN extra_time_ms INTEGER NOT NULL DEFAULT 0;
   `,
 ];
 

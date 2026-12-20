@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 
 import type { Db, SqlValue } from '@/data/db';
-import { migrate } from '@/data/migrations';
+import { migrate, MIGRATIONS } from '@/data/migrations';
 import { getThemePreference, setThemePreference } from '@/data/settingsRepository';
 import { parseThemePreference, resolveColorScheme } from '@/domain/appearance';
 import { palettes, type Palette } from '@/ui/theme';
@@ -33,7 +33,7 @@ describe('préférence de thème', () => {
     expect(getThemePreference(db)).toBe('system');
   });
 
-  it('la migration v2 conserve les matchs d’une base créée en v1', () => {
+  it('les migrations conservent les matchs d’une base créée en v1', () => {
     const raw = new Database(':memory:');
     const db: Db = {
       exec: (sql) => void raw.exec(sql),
@@ -42,12 +42,12 @@ describe('préférence de thème', () => {
       all: <T>(sql: string, p: SqlValue[] = []) => raw.prepare(sql).all(...p) as T[],
       transaction: <T>(fn: () => T) => raw.transaction(fn)(),
     };
-    migrate(db);
-    // Simule une base v1 contenant un match : on supprime la table v2 et on revient en version 1.
+    // Vraie base v1 (schéma d'origine) contenant un match, puis mise à jour jusqu'à la dernière version.
+    raw.exec(MIGRATIONS[0]);
+    raw.exec('PRAGMA user_version = 1;');
     raw.exec(
       "INSERT INTO matches (id, status, planned_duration_ms, created_at, started_at, team_a_name, team_b_name) VALUES ('m1', 'finished', 60000, 0, 0, 'A', 'B')",
     );
-    raw.exec('DROP TABLE settings; PRAGMA user_version = 1;');
     migrate(db);
     expect(db.get<{ n: number }>('SELECT COUNT(*) AS n FROM matches')!.n).toBe(1);
     expect(getThemePreference(db)).toBe('dark');

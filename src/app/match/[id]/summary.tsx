@@ -6,9 +6,11 @@ import * as clock from '@/domain/clock';
 import { formatMinute } from '@/domain/minute';
 import { buildShareText, formatMatchDate } from '@/domain/shareText';
 import { buildTimeline, rankScorers, summarizeMatch } from '@/domain/stats';
-import { getMatchDetails } from '@/data/matchRepository';
+import { getMatchDetails, initialDurationMinutes } from '@/data/matchRepository';
 import { ScoreHeader } from '@/features/liveMatch/ScoreHeader';
 import { Scoreboard } from '@/features/liveMatch/Scoreboard';
+import { draftFromMatch } from '@/features/newMatch/draft';
+import { useDraft } from '@/features/newMatch/DraftContext';
 import { useDb } from '@/hooks/DbContext';
 import { AppButton } from '@/ui/AppButton';
 import { Card } from '@/ui/Card';
@@ -27,6 +29,7 @@ export default function SummaryScreen() {
   const db = useDb();
   const details = useMemo(() => getMatchDetails(db, id), [db, id]);
   const [openedAt] = useState(() => Date.now());
+  const { setDraft } = useDraft();
 
   if (!details) {
     return (
@@ -90,7 +93,14 @@ export default function SummaryScreen() {
 
       <SectionTitle>Résumé</SectionTitle>
       <View style={styles.tiles}>
-        <StatTile label="Durée prévue" value={clock.formatDuration(summary.plannedDurationMs)} />
+        <StatTile
+          label={match.extraTimeMs > 0 ? 'Durée prévue + prolongation' : 'Durée prévue'}
+          value={
+            match.extraTimeMs > 0
+              ? `${clock.formatDuration(summary.plannedDurationMs - match.extraTimeMs)} + ${clock.formatDuration(match.extraTimeMs)}`
+              : clock.formatDuration(summary.plannedDurationMs)
+          }
+        />
         <StatTile label="Durée jouée" value={clock.formatDuration(summary.playedDurationMs)} />
         <StatTile label="Buts" value={String(summary.totalGoals)} />
         <StatTile label="Joueurs" value={String(summary.playerCount)} />
@@ -98,6 +108,20 @@ export default function SummaryScreen() {
 
       <SectionTitle>Classement des buteurs</SectionTitle>
       <Scoreboard rows={ranking} />
+
+      {match.status === 'finished' ? (
+        <AppButton
+          label="Rejouer avec ces joueurs"
+          icon="people-outline"
+          variant="secondary"
+          onPress={() => {
+            setDraft(() => draftFromMatch(players, teamNames, initialDurationMinutes(match)));
+            router.push('/new/players');
+          }}
+          testID="replay-with-players"
+          accessibilityHint="Prépare un nouveau match avec les mêmes joueurs et les mêmes équipes, modifiables"
+        />
+      ) : null}
 
       <SectionTitle>Historique des buts</SectionTitle>
       {timeline.length === 0 ? (
