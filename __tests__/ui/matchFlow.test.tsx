@@ -5,6 +5,12 @@ import { getActiveMatch, getMatchDetails } from '@/data/matchRepository';
 
 import { createTestDb } from '../helpers/testDb';
 
+/** Score affiché dans le tableau de score du match. */
+function expectScore(a: number, b: number) {
+  expect(screen.getByTestId('team-score-A-value')).toHaveTextContent(String(a));
+  expect(screen.getByTestId('team-score-B-value')).toHaveTextContent(String(b));
+}
+
 const mockDb = createTestDb();
 jest.mock('@/data/expoDb', () => ({ getDb: () => mockDb }));
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
@@ -104,7 +110,7 @@ test('parcours complet : joueurs, durée, buts, fin automatique, statistiques', 
   await advance(50_000);
   await fireEvent.press(screen.getByTestId('goal-team-A'));
   await fireEvent.press(screen.getByTestId('goal-player-Kylian'));
-  expect(screen.getByTestId('score-header')).toHaveTextContent('Équipe A1 – 0Équipe B');
+  expectScore(1, 0);
   expect(screen.getByTestId('scorer-Kylian')).toHaveTextContent('1.Kylian1');
   expect(getMatchDetails(mockDb, matchId)!.goals[0].elapsedMs).toBe(2 * MIN + 10_000);
 
@@ -120,12 +126,12 @@ test('parcours complet : joueurs, durée, buts, fin automatique, statistiques', 
   await fireEvent.press(screen.getByTestId('goal-button'));
   await fireEvent.press(screen.getByTestId('goal-team-B'));
   await fireEvent.press(screen.getByTestId('goal-player-Lucas'));
-  expect(screen.getByTestId('score-header')).toHaveTextContent('Équipe A1 – 1Équipe B');
+  expectScore(1, 1);
 
   // Annulation d'un but (confirmée)
   await fireEvent.press(screen.getByLabelText("Annuler le but de 05'"));
   expect(alertSpy).toHaveBeenCalledWith('Annuler ce but ?', "05' – Lucas", expect.any(Array));
-  expect(screen.getByTestId('score-header')).toHaveTextContent('Équipe A1 – 0Équipe B');
+  expectScore(1, 0);
 
   // Fin automatique à zéro
   await advance(10 * MIN);

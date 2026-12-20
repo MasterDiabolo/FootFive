@@ -30,6 +30,8 @@ export interface Palette {
   dangerBorder: string;
   warning: string;
   teams: Record<TeamSide, string>;
+  /** Fond teinté du tableau de score de chaque équipe. */
+  teamSurface: Record<TeamSide, string>;
   /** Pelouse du logo. */
   pitch: string;
   /** Voile derrière les fenêtres modales. */
@@ -60,6 +62,7 @@ const dark: Palette = {
   dangerBorder: '#4A2222',
   warning: '#FBBF24',
   teams: { A: '#38BDF8', B: '#FB923C' },
+  teamSurface: { A: '#0B1F2A', B: '#2A190D' },
   pitch: '#0F2A18',
   backdrop: 'rgba(0,0,0,0.6)',
 };
@@ -88,6 +91,7 @@ const light: Palette = {
   dangerBorder: '#F2B8B8',
   warning: '#A14A07',
   teams: { A: '#0369A1', B: '#B13A0B' },
+  teamSurface: { A: '#E3F1FA', B: '#FAEAE2' },
   pitch: '#DCFCE7',
   backdrop: 'rgba(0,0,0,0.4)',
 };

@@ -90,4 +90,9 @@ describe.each(['dark', 'light'] as const)('lisibilité du mode %s', (scheme) => 
     expect(contrast(c.onAccent, c.accent)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c.danger, c.dangerSurface)).toBeGreaterThanOrEqual(4.5);
   });
+
+  it.each(['A', 'B'] as const)('le tableau de score de l’équipe %s est lisible', (side) => {
+    expect(contrast(c.teams[side], c.teamSurface[side])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.text, c.teamSurface[side])).toBeGreaterThanOrEqual(7);
+  });
 });

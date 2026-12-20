@@ -6,6 +6,12 @@ import { createMatch, getMatchDetails } from '@/data/matchRepository';
 
 import { createTestDb } from '../helpers/testDb';
 
+/** Score affiché dans le tableau de score du match. */
+function expectScore(a: number, b: number) {
+  expect(screen.getByTestId('team-score-A-value')).toHaveTextContent(String(a));
+  expect(screen.getByTestId('team-score-B-value')).toHaveTextContent(String(b));
+}
+
 const mockDb = createTestDb();
 jest.mock('@/data/expoDb', () => ({ getDb: () => mockDb }));
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
@@ -51,7 +57,10 @@ test('après une fermeture de l’application, le match se reprend avec ses buts
 
   await fireEvent.press(screen.getByTestId('resume-match'));
   expect(await screen.findByTestId('clock-remaining')).toHaveTextContent('28:00');
-  expect(screen.getByTestId('score-header')).toHaveTextContent('Verts1 – 0Rouges');
+  expectScore(1, 0);
+  expect(screen.getByTestId('team-score-A')).toHaveTextContent('Verts1');
+  expect(screen.getByTestId('team-score-B')).toHaveTextContent('Rouges0');
+  expect(screen.getByLabelText('Score : Verts 1, Rouges 0')).toBeTruthy();
   expect(screen.getByText("02'")).toBeTruthy();
 
   // Fin manuelle, avec confirmation

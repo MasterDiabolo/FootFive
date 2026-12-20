@@ -12,7 +12,7 @@ import type { GoalCapture } from '@/data/goalRepository';
 import { GoalList } from '@/features/liveMatch/GoalList';
 import { GoalSheet } from '@/features/liveMatch/GoalSheet';
 import { Scoreboard } from '@/features/liveMatch/Scoreboard';
-import { ScoreHeader } from '@/features/liveMatch/ScoreHeader';
+import { TeamScoreboard } from '@/features/liveMatch/TeamScoreboard';
 import { useLiveMatch } from '@/features/liveMatch/useLiveMatch';
 import { useAutoDim } from '@/features/screen/useAutoDim';
 import { usePreferences } from '@/features/settings/PreferencesContext';
@@ -101,7 +101,7 @@ export default function LiveMatchScreen() {
         <View style={styles.endBox} testID="match-ended">
           <Text style={styles.endWhistle}>🏁</Text>
           <Text style={styles.endTitle}>MATCH TERMINÉ</Text>
-          <ScoreHeader teamNames={teamNames} score={derived.score} big />
+          <TeamScoreboard teamNames={teamNames} score={derived.score} big />
           <Muted>
             {match.endReason === 'timer'
               ? 'Fin du temps réglementaire'
@@ -132,7 +132,7 @@ export default function LiveMatchScreen() {
       {finished || !screen.keepAwake ? null : <KeepAwake />}
 
       <View style={styles.top}>
-        <ScoreHeader teamNames={teamNames} score={derived.score} />
+        <TeamScoreboard teamNames={teamNames} score={derived.score} />
         <View
           style={styles.clockBox}
           accessible
@@ -237,7 +237,7 @@ const useStyles = createThemedStyles((colors) => ({
     borderBottomColor: colors.border,
   },
   clockBox: { alignItems: 'center' },
-  clock: { color: colors.text, fontSize: 88, fontWeight: '900', lineHeight: 96, ...font.tabular },
+  clock: { color: colors.text, fontSize: 76, fontWeight: '900', lineHeight: 84, ...font.tabular },
   clockPaused: { color: colors.warning },
   elapsed: { color: colors.textMuted, fontSize: 15, fontWeight: '600', ...font.tabular },
   controls: { flexDirection: 'row', gap: spacing.md },
