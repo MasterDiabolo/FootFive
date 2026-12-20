@@ -1,0 +1,95 @@
+import { router } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
+
+import {
+  canDecrease,
+  canIncrease,
+  decreaseDuration,
+  DURATION_MAX_MIN,
+  DURATION_MIN_MIN,
+  increaseDuration,
+} from '@/domain/duration';
+import { createMatch } from '@/data/matchRepository';
+import { useDraft } from '@/features/newMatch/DraftContext';
+import { useDb } from '@/hooks/DbContext';
+import { AppButton } from '@/ui/AppButton';
+import { showError } from '@/ui/confirm';
+import { IconStepButton } from '@/ui/IconStepButton';
+import { Screen } from '@/ui/Screen';
+import { Muted } from '@/ui/Text';
+import { colors, font, spacing } from '@/ui/theme';
+
+export default function DurationScreen() {
+  const db = useDb();
+  const { draft, setDraft, resetDraft } = useDraft();
+  const minutes = draft.durationMinutes;
+
+  const launch = () => {
+    try {
+      const match = createMatch(
+        db,
+        {
+          players: draft.players.map((p) => ({ nickname: p.nickname, team: p.team })),
+          durationMinutes: minutes,
+          teamNames: draft.teamNames,
+        },
+        Date.now(),
+      );
+      resetDraft();
+      // Les écrans de préparation sont retirés : « retour » depuis le match ramène à l'accueil
+      // (le match continue, il se reprend depuis le bandeau de l'accueil).
+      router.dismissAll();
+      router.push(`/match/${match.id}`);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
+  return (
+    <Screen
+      scroll={false}
+      footer={
+        <AppButton label="LANCER LE MATCH" icon="play" size="lg" onPress={launch} testID="launch-match" />
+      }
+    >
+      <View style={styles.center}>
+        <Muted>
+          {draft.players.length} joueurs · {draft.teamNames.A} contre {draft.teamNames.B}
+        </Muted>
+        <View style={styles.stepper}>
+          <IconStepButton
+            icon="remove"
+            label="Diminuer de 5 minutes"
+            disabled={!canDecrease(minutes)}
+            onPress={() => setDraft((d) => ({ ...d, durationMinutes: decreaseDuration(d.durationMinutes) }))}
+            testID="duration-minus"
+          />
+          <View style={styles.valueBox} accessible accessibilityLabel={`Durée : ${minutes} minutes`}>
+            <Text style={styles.value} testID="duration-value">
+              {minutes}
+            </Text>
+            <Text style={styles.unit}>minutes</Text>
+          </View>
+          <IconStepButton
+            icon="add"
+            label="Augmenter de 5 minutes"
+            disabled={!canIncrease(minutes)}
+            onPress={() => setDraft((d) => ({ ...d, durationMinutes: increaseDuration(d.durationMinutes) }))}
+            testID="duration-plus"
+          />
+        </View>
+        <Muted>
+          Par tranches de 5 minutes, de {DURATION_MIN_MIN} à {DURATION_MAX_MIN} minutes.
+        </Muted>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  valueBox: { alignItems: 'center', minWidth: 150 },
+  value: { color: colors.text, fontSize: 96, fontWeight: '900', lineHeight: 104, ...font.tabular },
+  unit: { color: colors.textMuted, fontSize: 18, fontWeight: '600' },
+});

@@ -1,0 +1,250 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useKeepAwake } from 'expo-keep-awake';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { formatElapsed, formatRemaining } from '@/domain/clock';
+import { formatMinute, goalMinuteLabel } from '@/domain/minute';
+import type { TimelineRow } from '@/domain/stats';
+import type { GoalCapture } from '@/data/goalRepository';
+import { GoalList } from '@/features/liveMatch/GoalList';
+import { GoalSheet } from '@/features/liveMatch/GoalSheet';
+import { Scoreboard } from '@/features/liveMatch/Scoreboard';
+import { ScoreHeader } from '@/features/liveMatch/ScoreHeader';
+import { useLiveMatch } from '@/features/liveMatch/useLiveMatch';
+import { AppButton } from '@/ui/AppButton';
+import { confirm, showError } from '@/ui/confirm';
+import { EmptyState } from '@/ui/EmptyState';
+import { Screen } from '@/ui/Screen';
+import { Muted, SectionTitle } from '@/ui/Text';
+import { colors, font, radius, spacing } from '@/ui/theme';
+
+type SheetState = { kind: 'new'; capture: GoalCapture } | { kind: 'edit'; row: TimelineRow } | null;
+
+/** Maintient l'écran allumé tant que ce composant est affiché. */
+function KeepAwake() {
+  useKeepAwake();
+  return null;
+}
+
+export default function LiveMatchScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { details, derived, actions } = useLiveMatch(id);
+  const [sheet, setSheet] = useState<SheetState>(null);
+
+  if (!details || !derived) {
+    return (
+      <Screen>
+        <EmptyState icon="alert-circle-outline" title="Match introuvable" />
+        <AppButton label="Retour à l'accueil" onPress={() => router.replace('/')} />
+      </Screen>
+    );
+  }
+
+  const { match, players } = details;
+  const teamNames = { A: match.teamAName, B: match.teamBName };
+  const finished = match.status === 'finished';
+  const paused = match.status === 'paused';
+
+  const onGoalPress = () => {
+    // La minute est figée ICI, avant même l'ouverture de la liste des joueurs.
+    const capture = actions.captureGoal();
+    if (capture) setSheet({ kind: 'new', capture });
+  };
+
+  const onSelectScorer = (playerId: string, team: 'A' | 'B') => {
+    const current = sheet;
+    setSheet(null);
+    if (!current) return;
+    try {
+      if (current.kind === 'new') actions.addGoal(current.capture, playerId, team);
+      else actions.correctGoal(current.row.goal.id, playerId, team);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
+  const onDeleteGoal = (row: TimelineRow) =>
+    confirm({
+      title: 'Annuler ce but ?',
+      message: `${formatMinute(row.minute)} – ${row.nickname}`,
+      confirmLabel: 'Oui, l’annuler',
+      cancelLabel: 'Non, le garder',
+      destructive: true,
+      onConfirm: () => actions.deleteGoal(row.goal.id),
+    });
+
+  const onFinish = () =>
+    confirm({
+      title: 'Terminer le match ?',
+      message: `Il reste ${formatRemaining(derived.remainingMs)}. Le chrono sera arrêté et aucun but ne pourra plus être ajouté.`,
+      confirmLabel: 'Terminer',
+      destructive: true,
+      onConfirm: actions.finish,
+    });
+
+  // Si le chrono atteint zéro pendant le choix du buteur, on laisse finir la saisie avant l'écran de fin.
+  if (finished && sheet === null) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
+        <Stack.Screen options={{ title: 'Match terminé' }} />
+        <View style={styles.endBox} testID="match-ended">
+          <Text style={styles.endWhistle}>🏁</Text>
+          <Text style={styles.endTitle}>MATCH TERMINÉ</Text>
+          <ScoreHeader teamNames={teamNames} score={derived.score} big />
+          <Muted>
+            {match.endReason === 'timer'
+              ? 'Fin du temps réglementaire'
+              : 'Match arrêté avant la fin du chrono'}
+          </Muted>
+        </View>
+        <View style={styles.endActions}>
+          <AppButton
+            label="VOIR LES STATISTIQUES"
+            icon="stats-chart"
+            size="lg"
+            onPress={() => router.replace(`/match/${match.id}/summary`)}
+            testID="see-stats"
+          />
+          <AppButton label="Accueil" variant="ghost" onPress={() => router.replace('/')} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
+      {finished ? null : <KeepAwake />}
+
+      <View style={styles.top}>
+        <ScoreHeader teamNames={teamNames} score={derived.score} />
+        <View
+          style={styles.clockBox}
+          accessible
+          accessibilityLabel={`Temps restant ${formatRemaining(derived.remainingMs)}`}
+        >
+          <Text
+            style={[styles.clock, paused && styles.clockPaused]}
+            testID="clock-remaining"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {formatRemaining(derived.remainingMs)}
+          </Text>
+          <Text style={styles.elapsed} testID="clock-elapsed">
+            {paused ? '⏸ EN PAUSE · ' : ''}Écoulé {formatElapsed(derived.elapsedMs)} /{' '}
+            {formatElapsed(match.plannedDurationMs)}
+          </Text>
+        </View>
+        <View style={styles.controls}>
+          {paused ? (
+            <AppButton
+              label="Reprendre"
+              icon="play"
+              onPress={actions.resume}
+              style={styles.flex}
+              testID="resume"
+            />
+          ) : (
+            <AppButton
+              label="Pause"
+              icon="pause"
+              variant="secondary"
+              onPress={actions.pause}
+              style={styles.flex}
+              testID="pause"
+            />
+          )}
+          <AppButton
+            label="Terminer"
+            icon="flag"
+            variant="danger"
+            onPress={onFinish}
+            style={styles.flex}
+            testID="finish"
+          />
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.middle}>
+        <SectionTitle>Buteurs</SectionTitle>
+        <Scoreboard rows={derived.ranking} compact />
+        <SectionTitle>Derniers buts</SectionTitle>
+        {derived.timeline.length === 0 ? (
+          <Muted>Aucun but pour l’instant. Appuie sur BUT ! dès qu’un but est marqué.</Muted>
+        ) : (
+          <GoalList
+            rows={derived.timeline}
+            onEdit={(row) => setSheet({ kind: 'edit', row })}
+            onDelete={onDeleteGoal}
+          />
+        )}
+      </ScrollView>
+
+      <View style={styles.bottom}>
+        <Pressable
+          onPress={onGoalPress}
+          accessibilityRole="button"
+          accessibilityLabel="But ! Enregistrer un but"
+          testID="goal-button"
+          style={({ pressed }) => [styles.goalBtn, pressed && styles.goalBtnPressed]}
+        >
+          <Text style={styles.goalText}>⚽ BUT !</Text>
+        </Pressable>
+      </View>
+
+      <GoalSheet
+        visible={sheet !== null}
+        title={
+          sheet?.kind === 'new'
+            ? `But à la ${goalMinuteLabel(sheet.capture.elapsedMs, match.plannedDurationMs)}`
+            : sheet?.kind === 'edit'
+              ? `Corriger le but de ${formatMinute(sheet.row.minute)}`
+              : ''
+        }
+        teamNames={teamNames}
+        players={players}
+        onSelect={onSelectScorer}
+        onCancel={() => setSheet(null)}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  top: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+    gap: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  clockBox: { alignItems: 'center' },
+  clock: { color: colors.text, fontSize: 88, fontWeight: '900', lineHeight: 96, ...font.tabular },
+  clockPaused: { color: colors.warning },
+  elapsed: { color: colors.textMuted, fontSize: 15, fontWeight: '600', ...font.tabular },
+  controls: { flexDirection: 'row', gap: spacing.md },
+  middle: { padding: spacing.lg, gap: spacing.md },
+  bottom: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
+  goalBtn: {
+    minHeight: 110,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: colors.accent,
+    shadowOpacity: 0.45,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 8,
+  },
+  goalBtnPressed: { backgroundColor: colors.accentPressed, transform: [{ scale: 0.98 }] },
+  goalText: { color: colors.onAccent, fontSize: 40, fontWeight: '900', letterSpacing: 2 },
+  endBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, padding: spacing.lg },
+  endWhistle: { fontSize: 64 },
+  endTitle: { color: colors.text, fontSize: 32, fontWeight: '900', letterSpacing: 2 },
+  endActions: { padding: spacing.lg, gap: spacing.sm },
+});

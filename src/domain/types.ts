@@ -1,0 +1,59 @@
+export type TeamSide = 'A' | 'B';
+
+export type MatchStatus = 'running' | 'paused' | 'finished';
+
+export type EndReason = 'timer' | 'manual';
+
+export interface Player {
+  id: string;
+  nickname: string;
+  createdAt: number;
+}
+
+export interface Match {
+  id: string;
+  status: MatchStatus;
+  plannedDurationMs: number;
+  createdAt: number;
+  startedAt: number;
+  endedAt: number | null;
+  /** Temps de jeu cumulé avant la dernière reprise du chrono. */
+  elapsedBeforePauseMs: number;
+  /** Instant (epoch ms) de la dernière reprise ; null quand le chrono est arrêté. */
+  runningSince: number | null;
+  /** Durée réellement jouée, figée à la fin du match. */
+  playedDurationMs: number | null;
+  endReason: EndReason | null;
+  teamAName: string;
+  teamBName: string;
+}
+
+export interface MatchPlayer {
+  matchId: string;
+  playerId: string;
+  /** Surnom tel qu'il était au moment du match. */
+  nickname: string;
+  team: TeamSide;
+  position: number;
+}
+
+export interface Goal {
+  id: string;
+  matchId: string;
+  playerId: string;
+  /** Équipe qui bénéficie du but. */
+  team: TeamSide;
+  /** Temps de jeu exact au moment de l'appui sur le bouton BUT. */
+  elapsedMs: number;
+  /** Heure réelle (epoch ms) de l'appui sur le bouton BUT. */
+  recordedAt: number;
+  updatedAt: number | null;
+}
+
+export interface MatchDetails {
+  match: Match;
+  players: MatchPlayer[];
+  goals: Goal[];
+}
+
+export const otherTeam = (team: TeamSide): TeamSide => (team === 'A' ? 'B' : 'A');

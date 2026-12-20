@@ -1,0 +1,267 @@
+import * as clock from '@/domain/clock';
+import { cleanTeamName } from '@/domain/teams';
+import type {
+  EndReason,
+  Goal,
+  Match,
+  MatchDetails,
+  MatchPlayer,
+  MatchStatus,
+  TeamSide,
+} from '@/domain/types';
+
+import type { Db } from './db';
+import { newId } from './ids';
+import { findOrCreatePlayer } from './playerRepository';
+
+interface MatchRow {
+  id: string;
+  status: MatchStatus;
+  planned_duration_ms: number;
+  created_at: number;
+  started_at: number;
+  ended_at: number | null;
+  elapsed_before_pause_ms: number;
+  running_since: number | null;
+  played_duration_ms: number | null;
+  end_reason: EndReason | null;
+  team_a_name: string;
+  team_b_name: string;
+}
+
+interface MatchPlayerRow {
+  match_id: string;
+  player_id: string;
+  nickname_at_match: string;
+  team: TeamSide;
+  position: number;
+}
+
+interface GoalRow {
+  id: string;
+  match_id: string;
+  player_id: string;
+  team: TeamSide;
+  elapsed_ms: number;
+  recorded_at: number;
+  updated_at: number | null;
+}
+
+const toMatch = (r: MatchRow): Match => ({
+  id: r.id,
+  status: r.status,
+  plannedDurationMs: r.planned_duration_ms,
+  createdAt: r.created_at,
+  startedAt: r.started_at,
+  endedAt: r.ended_at,
+  elapsedBeforePauseMs: r.elapsed_before_pause_ms,
+  runningSince: r.running_since,
+  playedDurationMs: r.played_duration_ms,
+  endReason: r.end_reason,
+  teamAName: r.team_a_name,
+  teamBName: r.team_b_name,
+});
+
+const toMatchPlayer = (r: MatchPlayerRow): MatchPlayer => ({
+  matchId: r.match_id,
+  playerId: r.player_id,
+  nickname: r.nickname_at_match,
+  team: r.team,
+  position: r.position,
+});
+
+export const toGoal = (r: GoalRow): Goal => ({
+  id: r.id,
+  matchId: r.match_id,
+  playerId: r.player_id,
+  team: r.team,
+  elapsedMs: r.elapsed_ms,
+  recordedAt: r.recorded_at,
+  updatedAt: r.updated_at,
+});
+
+export interface NewMatchInput {
+  players: { nickname: string; team: TeamSide }[];
+  durationMinutes: number;
+  teamNames: Record<TeamSide, string>;
+}
+
+export class MatchError extends Error {}
+
+/** Crée le match, ses participants, et démarre le chrono, en une seule transaction. */
+export function createMatch(db: Db, input: NewMatchInput, now: number): Match {
+  if (input.players.length < 2) throw new MatchError('Il faut au moins deux joueurs.');
+  if (!input.players.some((p) => p.team === 'A') || !input.players.some((p) => p.team === 'B')) {
+    throw new MatchError('Chaque équipe doit compter au moins un joueur.');
+  }
+  if (!Number.isInteger(input.durationMinutes) || input.durationMinutes <= 0) {
+    throw new MatchError('Durée invalide.');
+  }
+  return db.transaction(() => {
+    const id = newId();
+    const plannedDurationMs = input.durationMinutes * 60_000;
+    db.run(
+      `INSERT INTO matches (id, status, planned_duration_ms, created_at, started_at,
+                            elapsed_before_pause_ms, running_since, team_a_name, team_b_name)
+       VALUES (?, 'running', ?, ?, ?, 0, ?, ?, ?)`,
+      [
+        id,
+        plannedDurationMs,
+        now,
+        now,
+        now,
+        cleanTeamName(input.teamNames.A, 'A'),
+        cleanTeamName(input.teamNames.B, 'B'),
+      ],
+    );
+    const seen = new Set<string>();
+    input.players.forEach((p, position) => {
+      const player = findOrCreatePlayer(db, p.nickname, now);
+      if (seen.has(player.id)) throw new MatchError(`Le joueur « ${player.nickname} » est en double.`);
+      seen.add(player.id);
+      db.run(
+        `INSERT INTO match_players (match_id, player_id, nickname_at_match, team, position)
+         VALUES (?, ?, ?, ?, ?)`,
+        [id, player.id, player.nickname, p.team, position],
+      );
+    });
+    return getMatch(db, id)!;
+  });
+}
+
+export function getMatch(db: Db, id: string): Match | undefined {
+  const row = db.get<MatchRow>('SELECT * FROM matches WHERE id = ?', [id]);
+  return row ? toMatch(row) : undefined;
+}
+
+export function getMatchDetails(db: Db, id: string): MatchDetails | undefined {
+  const match = getMatch(db, id);
+  if (!match) return undefined;
+  const players = db
+    .all<MatchPlayerRow>('SELECT * FROM match_players WHERE match_id = ? ORDER BY position', [id])
+    .map(toMatchPlayer);
+  const goals = db
+    .all<GoalRow>('SELECT * FROM goals WHERE match_id = ? ORDER BY elapsed_ms, recorded_at', [id])
+    .map(toGoal);
+  return { match, players, goals };
+}
+
+/** Match non terminé le plus récent (à reprendre après une fermeture de l'application). */
+export function getActiveMatch(db: Db): Match | undefined {
+  const row = db.get<MatchRow>(
+    "SELECT * FROM matches WHERE status != 'finished' ORDER BY started_at DESC LIMIT 1",
+  );
+  return row ? toMatch(row) : undefined;
+}
+
+export function pauseMatch(db: Db, id: string, now: number): Match {
+  const match = requireMatch(db, id);
+  if (match.status !== 'running') return match;
+  if (clock.isExpired(match, now)) return finishExpiredMatch(db, id, now);
+  const next = clock.pause(match, now);
+  db.run(
+    "UPDATE matches SET status = 'paused', elapsed_before_pause_ms = ?, running_since = NULL WHERE id = ?",
+    [next.elapsedBeforePauseMs, id],
+  );
+  return requireMatch(db, id);
+}
+
+export function resumeMatch(db: Db, id: string, now: number): Match {
+  const match = requireMatch(db, id);
+  if (match.status !== 'paused') return match;
+  db.run("UPDATE matches SET status = 'running', running_since = ? WHERE id = ?", [now, id]);
+  return requireMatch(db, id);
+}
+
+/**
+ * Si le temps est écoulé, clôture le match. L'heure de fin enregistrée est
+ * l'instant exact où le chrono a atteint zéro, même si l'application était
+ * fermée ou en arrière-plan à ce moment-là.
+ */
+export function finishExpiredMatch(db: Db, id: string, now: number): Match {
+  const match = requireMatch(db, id);
+  if (match.status !== 'running' || !clock.isExpired(match, now)) return match;
+  const endedAt = clock.expiryTimestamp(match) ?? now;
+  db.run(
+    `UPDATE matches SET status = 'finished', ended_at = ?, elapsed_before_pause_ms = ?,
+            running_since = NULL, played_duration_ms = ?, end_reason = 'timer'
+      WHERE id = ?`,
+    [endedAt, match.plannedDurationMs, match.plannedDurationMs, id],
+  );
+  return requireMatch(db, id);
+}
+
+/** Fin manuelle, avant la fin du chrono. */
+export function finishMatchManually(db: Db, id: string, now: number): Match {
+  const match = requireMatch(db, id);
+  if (match.status === 'finished') return match;
+  if (match.status === 'running' && clock.isExpired(match, now)) return finishExpiredMatch(db, id, now);
+  const played = clock.elapsedMs(match, now);
+  db.run(
+    `UPDATE matches SET status = 'finished', ended_at = ?, elapsed_before_pause_ms = ?,
+            running_since = NULL, played_duration_ms = ?, end_reason = 'manual'
+      WHERE id = ?`,
+    [now, played, played, id],
+  );
+  return requireMatch(db, id);
+}
+
+export interface MatchListItem {
+  id: string;
+  startedAt: number;
+  plannedDurationMs: number;
+  playedDurationMs: number;
+  playerCount: number;
+  goalCount: number;
+  teamAName: string;
+  teamBName: string;
+  scoreA: number;
+  scoreB: number;
+}
+
+export function listFinishedMatches(db: Db): MatchListItem[] {
+  return db
+    .all<{
+      id: string;
+      started_at: number;
+      planned_duration_ms: number;
+      played_duration_ms: number | null;
+      team_a_name: string;
+      team_b_name: string;
+      player_count: number;
+      score_a: number;
+      score_b: number;
+    }>(
+      `SELECT m.id, m.started_at, m.planned_duration_ms, m.played_duration_ms,
+              m.team_a_name, m.team_b_name,
+              (SELECT COUNT(*) FROM match_players mp WHERE mp.match_id = m.id) AS player_count,
+              (SELECT COUNT(*) FROM goals g WHERE g.match_id = m.id AND g.team = 'A') AS score_a,
+              (SELECT COUNT(*) FROM goals g WHERE g.match_id = m.id AND g.team = 'B') AS score_b
+         FROM matches m
+        WHERE m.status = 'finished'
+        ORDER BY m.started_at DESC`,
+    )
+    .map((r) => ({
+      id: r.id,
+      startedAt: r.started_at,
+      plannedDurationMs: r.planned_duration_ms,
+      playedDurationMs: r.played_duration_ms ?? r.planned_duration_ms,
+      playerCount: r.player_count,
+      goalCount: r.score_a + r.score_b,
+      teamAName: r.team_a_name,
+      teamBName: r.team_b_name,
+      scoreA: r.score_a,
+      scoreB: r.score_b,
+    }));
+}
+
+/** Supprime un match ; ses participants et ses buts partent avec (ON DELETE CASCADE). */
+export function deleteMatch(db: Db, id: string): void {
+  db.run('DELETE FROM matches WHERE id = ?', [id]);
+}
+
+function requireMatch(db: Db, id: string): Match {
+  const match = getMatch(db, id);
+  if (!match) throw new MatchError('Match introuvable.');
+  return match;
+}

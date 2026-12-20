@@ -1,0 +1,68 @@
+import type { Db } from './db';
+
+/**
+ * Migrations successives. L'index + 1 est la version du schéma, stockée dans
+ * `PRAGMA user_version`. Ne jamais modifier une migration publiée : en ajouter une.
+ */
+const MIGRATIONS: string[] = [
+  `
+  CREATE TABLE players (
+    id TEXT PRIMARY KEY NOT NULL,
+    nickname TEXT NOT NULL,
+    nickname_key TEXT NOT NULL UNIQUE,
+    created_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE matches (
+    id TEXT PRIMARY KEY NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('running', 'paused', 'finished')),
+    planned_duration_ms INTEGER NOT NULL CHECK (planned_duration_ms > 0),
+    created_at INTEGER NOT NULL,
+    started_at INTEGER NOT NULL,
+    ended_at INTEGER,
+    elapsed_before_pause_ms INTEGER NOT NULL DEFAULT 0,
+    running_since INTEGER,
+    played_duration_ms INTEGER,
+    end_reason TEXT CHECK (end_reason IN ('timer', 'manual')),
+    team_a_name TEXT NOT NULL,
+    team_b_name TEXT NOT NULL
+  );
+
+  CREATE TABLE match_players (
+    match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    player_id TEXT NOT NULL REFERENCES players(id),
+    nickname_at_match TEXT NOT NULL,
+    team TEXT NOT NULL CHECK (team IN ('A', 'B')),
+    position INTEGER NOT NULL,
+    PRIMARY KEY (match_id, player_id)
+  );
+
+  CREATE TABLE goals (
+    id TEXT PRIMARY KEY NOT NULL,
+    match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    player_id TEXT NOT NULL REFERENCES players(id),
+    team TEXT NOT NULL CHECK (team IN ('A', 'B')),
+    elapsed_ms INTEGER NOT NULL CHECK (elapsed_ms >= 0),
+    recorded_at INTEGER NOT NULL,
+    updated_at INTEGER
+  );
+
+  CREATE INDEX goals_match_idx ON goals(match_id, elapsed_ms);
+  CREATE INDEX match_players_player_idx ON match_players(player_id);
+  CREATE INDEX matches_status_idx ON matches(status);
+  `,
+];
+
+export const SCHEMA_VERSION = MIGRATIONS.length;
+
+export function migrate(db: Db): void {
+  db.exec('PRAGMA foreign_keys = ON;');
+  const row = db.get<{ user_version: number }>('PRAGMA user_version');
+  const current = row?.user_version ?? 0;
+  for (let version = current; version < MIGRATIONS.length; version++) {
+    db.transaction(() => {
+      db.exec(MIGRATIONS[version]);
+      db.exec(`PRAGMA user_version = ${version + 1}`);
+    });
+  }
+}
