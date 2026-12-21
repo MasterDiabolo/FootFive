@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import * as clock from '@/domain/clock';
@@ -9,6 +9,7 @@ import { formatMatchDate } from '@/domain/shareText';
 import { buildTimeline, rankScorers, summarizeMatch } from '@/domain/stats';
 import { getMatchDetails, initialDurationMinutes, setMatchMvp } from '@/data/matchRepository';
 import { getTrophiesWonIn } from '@/data/statsRepository';
+import { PhotoButton } from '@/features/photo/PhotoButton';
 import { MvpCard } from '@/features/stats/MvpCard';
 import { showError } from '@/ui/confirm';
 import { EventList } from '@/features/liveMatch/EventList';
@@ -33,6 +34,7 @@ export default function SummaryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useDb();
   const [details, setDetails] = useState(() => getMatchDetails(db, id));
+  useFocusEffect(useCallback(() => setDetails(getMatchDetails(db, id)), [db, id]));
   const trophies = useMemo(() => (details ? getTrophiesWonIn(db, details.match.id) : []), [db, details]);
   const [openedAt] = useState(() => Date.now());
   const { setDraft } = useDraft();
@@ -105,6 +107,8 @@ export default function SummaryScreen() {
           }}
         />
       ) : null}
+
+      {match.status === 'finished' ? <PhotoButton match={match} /> : null}
 
       {trophies.length > 0 ? (
         <Card>

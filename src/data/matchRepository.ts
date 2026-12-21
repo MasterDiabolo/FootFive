@@ -35,6 +35,7 @@ interface MatchRow {
   half_time: string;
   keeper_interval_min: number;
   mvp_player_id: string | null;
+  photo_file: string | null;
 }
 
 interface MatchPlayerRow {
@@ -73,6 +74,7 @@ const toMatch = (r: MatchRow): Match => ({
   halfTime: parseHalfTimeState(r.half_time),
   keeperMinutes: r.keeper_interval_min,
   mvpPlayerId: r.mvp_player_id,
+  photoFile: r.photo_file,
 });
 
 const toMatchPlayer = (r: MatchPlayerRow): MatchPlayer => ({
@@ -405,6 +407,13 @@ export function setMatchMvp(db: Db, matchId: string, playerId: string | null): v
     throw new MatchError(t('Ce joueur ne participe pas au match.'));
   }
   db.run('UPDATE matches SET mvp_player_id = ? WHERE id = ?', [playerId, matchId]);
+}
+
+/** Associe une photo de groupe au match (ou l'enlève). Renvoie l'ancien fichier, à effacer. */
+export function setMatchPhoto(db: Db, matchId: string, file: string | null): string | null {
+  const previous = requireMatch(db, matchId).photoFile;
+  db.run('UPDATE matches SET photo_file = ? WHERE id = ?', [file, matchId]);
+  return previous === file ? null : previous;
 }
 
 /** Supprime un match ; ses participants et ses buts partent avec (ON DELETE CASCADE). */

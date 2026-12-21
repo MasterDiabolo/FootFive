@@ -139,7 +139,7 @@ export function BackupSection() {
       </SettingsGroup>
       <Muted>
         {t(
-          'La sauvegarde contient les joueurs et les matchs terminés (fichier JSON). Pratique pour changer de téléphone ou garder une copie. Les réglages n’y sont pas.',
+          'La sauvegarde contient les joueurs et les matchs terminés (fichier JSON). Pratique pour changer de téléphone ou garder une copie. Les réglages et les photos n’y sont pas.',
         )}
       </Muted>
     </View>

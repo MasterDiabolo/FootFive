@@ -36,6 +36,8 @@ export interface Match {
   keeperMinutes: number;
   /** Homme du match choisi par les joueurs ; null : calcul automatique (voir domain/mvp.ts). */
   mvpPlayerId: string | null;
+  /** Photo de groupe : nom du fichier seulement (le dossier peut changer d'une version à l'autre). */
+  photoFile: string | null;
 }
 
 export interface MatchPlayer {

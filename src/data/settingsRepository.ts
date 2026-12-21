@@ -25,6 +25,8 @@ export function setSetting(db: Db, key: string, value: string): void {
   );
 }
 
+export const removeSetting = (db: Db, key: string) => db.run('DELETE FROM settings WHERE key = ?', [key]);
+
 export const getThemePreference = (db: Db): ThemePreference =>
   parseThemePreference(getSetting(db, THEME_KEY));
 

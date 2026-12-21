@@ -57,6 +57,14 @@
           ],
           "enableRemoteNotifications": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Five utilise l'appareil photo pour la photo de groupe de fin de match.",
+          "photosPermission": "Five accède à tes photos pour choisir la photo de groupe d'un match.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

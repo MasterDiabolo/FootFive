@@ -36,6 +36,7 @@ const match: Match = {
   halfTime: 'none',
   keeperMinutes: 0,
   mvpPlayerId: null,
+  photoFile: null,
 };
 
 describe('image de partage', () => {

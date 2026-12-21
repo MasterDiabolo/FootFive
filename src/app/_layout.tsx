@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { ThemePreference } from '@/domain/appearance';
 import { getDb } from '@/data/expoDb';
 import { getThemePreference, setThemePreference } from '@/data/settingsRepository';
 import { DraftProvider } from '@/features/newMatch/DraftContext';
+import { recoverPendingPhoto } from '@/features/photo/matchPhoto';
 import { PreferencesProvider } from '@/features/settings/PreferencesContext';
 import { DbProvider } from '@/hooks/DbContext';
 import { LanguageProvider } from '@/i18n/LanguageContext';
@@ -19,6 +20,10 @@ export default function RootLayout() {
   // Le thème est lu de façon synchrone : le premier écran s'affiche directement dans le bon mode.
   const initialPreference = useMemo(() => getThemePreference(db), [db]);
   const savePreference = useCallback((p: ThemePreference) => setThemePreference(db, p), [db]);
+
+  useEffect(() => {
+    recoverPendingPhoto(db).catch(() => undefined); // photo perdue : il suffit de la reprendre
+  }, [db]);
 
   return (
     <SafeAreaProvider>
@@ -61,6 +66,7 @@ function AppStack() {
         />
         <Stack.Screen name="match/[id]/summary" options={{ title: t('Statistiques du match') }} />
         <Stack.Screen name="match/[id]/share" options={{ title: t('Partager le match') }} />
+        <Stack.Screen name="match/[id]/photo" options={{ title: t('Photo de groupe') }} />
         <Stack.Screen name="history" options={{ title: t('Matchs précédents') }} />
         <Stack.Screen name="stats" options={{ title: t('Statistiques générales') }} />
         <Stack.Screen name="player/[id]" options={{ title: t('Fiche joueur') }} />

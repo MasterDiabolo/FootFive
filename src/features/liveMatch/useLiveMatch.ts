@@ -133,6 +133,7 @@ export function useLiveMatch(matchId: string) {
 
   const actions = useMemo(
     () => ({
+      refresh,
       pause: () => {
         pauseMatch(db, matchId, Date.now());
         refresh();

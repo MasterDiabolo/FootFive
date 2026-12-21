@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -31,6 +31,7 @@ import { TeamScoreboard } from '@/features/liveMatch/TeamScoreboard';
 import { useLiveMatch } from '@/features/liveMatch/useLiveMatch';
 import { draftFromMatch } from '@/features/newMatch/draft';
 import { useDraft } from '@/features/newMatch/DraftContext';
+import { PhotoButton } from '@/features/photo/PhotoButton';
 import { useAutoDim } from '@/features/screen/useAutoDim';
 import { usePreferences } from '@/features/settings/PreferencesContext';
 import { useDb } from '@/hooks/DbContext';
@@ -68,6 +69,8 @@ export default function LiveMatchScreen() {
   const choosing = sheet !== null || assistGoalId !== null || eventAt !== null;
   const { screen } = usePreferences();
   const db = useDb();
+  // Retour de l'écran photo : le bouton devient « Voir la photo ».
+  useFocusEffect(actions.refresh);
   const { setDraft } = useDraft();
   const over = !details || details.match.status === 'finished';
   // Pas de baisse de luminosité pendant le choix du buteur (la fenêtre de choix capte les touchers).
@@ -234,7 +237,7 @@ export default function LiveMatchScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
         <Stack.Screen options={{ title: t('Match terminé') }} />
-        <View style={styles.endBox} testID="match-ended">
+        <ScrollView contentContainerStyle={styles.endBox} testID="match-ended">
           <Text style={styles.endWhistle}>🏁</Text>
           <Text style={styles.endTitle}>{t('MATCH TERMINÉ')}</Text>
           <TeamScoreboard teamNames={teamNames} score={derived.score} big />
@@ -263,7 +266,7 @@ export default function LiveMatchScreen() {
               </View>
             </View>
           ) : null}
-        </View>
+        </ScrollView>
         <View style={styles.endActions}>
           <AppButton
             label={t('REVANCHE')}
@@ -275,6 +278,7 @@ export default function LiveMatchScreen() {
               'Relance tout de suite un match avec les mêmes joueurs et les mêmes équipes',
             )}
           />
+          <PhotoButton match={match} />
           <AppButton
             label={t('Voir les statistiques')}
             icon="stats-chart"
@@ -514,7 +518,13 @@ const useStyles = createThemedStyles((colors) => ({
   },
   goalBtnPressed: { backgroundColor: colors.accentPressed, transform: [{ scale: 0.98 }] },
   goalText: { color: colors.onAccent, fontSize: 40, fontWeight: '900', letterSpacing: 2 },
-  endBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, padding: spacing.lg },
+  endBox: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.lg,
+    padding: spacing.lg,
+  },
   endWhistle: { fontSize: 64 },
   endTitle: { color: colors.text, fontSize: 32, fontWeight: '900', letterSpacing: 2 },
   endActions: { padding: spacing.lg, gap: spacing.sm },

@@ -91,6 +91,10 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE matches ADD COLUMN mvp_player_id TEXT REFERENCES players(id);
   `,
+  // v9 : photo de groupe (nom du fichier, rangé dans le dossier de l'application)
+  `
+  ALTER TABLE matches ADD COLUMN photo_file TEXT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

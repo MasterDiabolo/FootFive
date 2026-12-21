@@ -38,6 +38,7 @@ const match: Match = {
   halfTime: 'none',
   keeperMinutes: 0,
   mvpPlayerId: null,
+  photoFile: null,
 };
 
 // Ordre d'insertion volontairement mélangé

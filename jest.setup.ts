@@ -66,6 +66,15 @@ jest.mock('expo-file-system', () => {
     create() {
       files.set(this.uri, files.get(this.uri) ?? '');
     }
+    get exists() {
+      return files.has(this.uri);
+    }
+    delete() {
+      files.delete(this.uri);
+    }
+    async copy(target: File) {
+      files.set(target.uri, files.get(this.uri) ?? this.uri);
+    }
     async write(content: string) {
       files.set(this.uri, content);
     }
@@ -78,9 +87,10 @@ jest.mock('expo-file-system', () => {
   }
   class Directory {
     uri: string;
-    constructor(uri: string) {
-      this.uri = uri;
+    constructor(...parts: (string | { uri: string })[]) {
+      this.uri = join(parts);
     }
+    create() {}
     createFile(name: string) {
       const file = new File(this, name);
       file.create();
@@ -88,5 +98,21 @@ jest.mock('expo-file-system', () => {
     }
     static pickDirectoryAsync = jest.fn(async () => new Directory('content://dossier'));
   }
-  return { __files: files, File, Directory, Paths: { cache: new Directory('file:///cache') } };
+  return {
+    __files: files,
+    File,
+    Directory,
+    Paths: { cache: new Directory('file:///cache'), document: new Directory('file:///documents') },
+  };
+});
+
+// Appareil photo et galerie : écrans du téléphone. Par défaut, une photo est prise.
+jest.mock('expo-image-picker', () => {
+  const photo = { canceled: false, assets: [{ uri: 'file:///cache/photo.jpg' }] };
+  return {
+    requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
+    launchCameraAsync: jest.fn(async () => photo),
+    launchImageLibraryAsync: jest.fn(async () => photo),
+    getPendingResultAsync: jest.fn(async () => null),
+  };
 });

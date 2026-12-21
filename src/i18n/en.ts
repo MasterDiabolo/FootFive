@@ -291,8 +291,8 @@ export const en: Record<string, string> = {
   'Par Drive, e-mail ou messagerie.': 'Via Drive, email or messaging.',
   'Restaurer une sauvegarde': 'Restore a backup',
   'Ajoute les matchs du fichier. Rien n’est supprimé.': 'Adds the matches in the file. Nothing is deleted.',
-  'La sauvegarde contient les joueurs et les matchs terminés (fichier JSON). Pratique pour changer de téléphone ou garder une copie. Les réglages n’y sont pas.':
-    'The backup contains the players and finished matches (JSON file). Handy when changing phones or to keep a copy. Settings are not included.',
+  'La sauvegarde contient les joueurs et les matchs terminés (fichier JSON). Pratique pour changer de téléphone ou garder une copie. Les réglages et les photos n’y sont pas.':
+    'The backup contains the players and finished matches (JSON file). Handy when changing phones or to keep a copy. Settings and photos are not included.',
   'Le partage de fichiers n’est pas disponible sur cet appareil.':
     'File sharing is not available on this device.',
   'Prévient quand le chrono atteint zéro, même écran éteint.':
@@ -449,4 +449,26 @@ export const en: Record<string, string> = {
   'Mème à chaque but': 'Meme for every goal',
   'Un dessin s’affiche quelques secondes, sans bloquer le bouton BUT.':
     'A drawing shows for a few seconds without blocking the GOAL button.',
+  'Appareil photo non autorisé': 'Camera not allowed',
+  'Autorise l’appareil photo pour Five, ou choisis une photo dans la galerie.':
+    'Allow the camera for Five, or pick a photo from the gallery.',
+  'Ouvrir les réglages': 'Open settings',
+  'Photo de groupe': 'Group photo',
+  'Voir la photo de groupe': 'View the group photo',
+  'Prendre une photo de groupe': 'Take a group photo',
+  'Supprimer la photo ?': 'Delete the photo?',
+  'Elle sera effacée de Five. Les photos déjà partagées ne changent pas.':
+    'It will be removed from Five. Photos you already shared stay as they are.',
+  Refaire: 'Retake',
+  'Prendre la photo': 'Take the photo',
+  Galerie: 'Gallery',
+  'Pas encore de photo': 'No photo yet',
+  'Rassemble les deux équipes, puis prends la photo ou choisis-la dans la galerie.':
+    'Get both teams together, then take the photo or pick it from the gallery.',
+  'PARTAGER LA PHOTO': 'SHARE THE PHOTO',
+  'Cette photo est introuvable sur le téléphone. Tu peux la refaire.':
+    'This photo can’t be found on the phone. You can take it again.',
+  'La photo reste sur ton téléphone tant que tu ne la partages pas.':
+    'The photo stays on your phone unless you share it.',
+  'Supprimer la photo': 'Delete the photo',
 };

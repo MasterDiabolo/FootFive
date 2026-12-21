@@ -7,7 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatDuration } from '@/domain/clock';
 import { formatMatchDate } from '@/domain/shareText';
 import { goalsLabel, playersLabel } from '@/domain/stats';
-import { deleteMatch, listFinishedMatches, type MatchListItem } from '@/data/matchRepository';
+import { listFinishedMatches, type MatchListItem } from '@/data/matchRepository';
+import { deleteMatchAndPhoto } from '@/features/photo/matchPhoto';
 import { useDb } from '@/hooks/DbContext';
 import { confirm } from '@/ui/confirm';
 import { EmptyState } from '@/ui/EmptyState';
@@ -33,7 +34,7 @@ export default function HistoryScreen() {
       confirmLabel: t('Supprimer'),
       destructive: true,
       onConfirm: () => {
-        deleteMatch(db, item.id);
+        deleteMatchAndPhoto(db, item.id);
         refresh();
       },
     });
