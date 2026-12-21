@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import * as clock from '@/domain/clock';
+import { keeperIntervalMs, keeperState } from '@/domain/keeper';
 import { halfTimeTimestamp } from '@/domain/halfTime';
 import { buildEventRows } from '@/domain/events';
 import { buildTimeline, rankScorers, teamScore } from '@/domain/stats';
@@ -27,6 +28,7 @@ import {
   goalPressedFeedback,
   goalRecordedFeedback,
   halfTimeFeedback,
+  keeperChangeFeedback,
   matchEndFeedback,
 } from '@/features/feedback/feedback';
 import { syncMatchEndAlert } from '@/features/feedback/matchEndAlert';
@@ -111,9 +113,23 @@ export function useLiveMatch(matchId: string) {
       ranking: rankScorers(players, goals),
       timeline: buildTimeline(m, players, goals),
       score: teamScore(goals),
+      keeper: keeperState(m, players, clock.elapsedMs(m, now)),
       events: buildEventRows(m, players, events),
     };
   }, [details, now]);
+
+  // Changement de gardien : signalé quand le tour de garde avance sous nos yeux. Au retour dans
+  // l'application après plus de 2 s, la notification a déjà prévenu.
+  const shift = derived?.keeper?.shift ?? null;
+  const sinceChange =
+    derived && match && shift !== null ? derived.elapsedMs - shift * keeperIntervalMs(match) : 0;
+  const announcedShift = useRef(shift);
+  useEffect(() => {
+    const previous = announcedShift.current;
+    announcedShift.current = shift;
+    if (previous === null || shift === null || shift <= previous) return;
+    if (running && sinceChange < 2000) keeperChangeFeedback(sounds);
+  }, [shift, sinceChange, running, sounds]);
 
   const actions = useMemo(
     () => ({

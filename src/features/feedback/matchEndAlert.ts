@@ -8,7 +8,9 @@ import {
   MATCH_END_CHANNELS,
   MATCH_END_VIBRATION_PATTERN,
   isMatchEndAlert,
+  planKeeperAlerts,
   planMatchEndAlert,
+  type MatchEndAlertPlan,
 } from '@/domain/matchEndAlert';
 import type { SoundPreferences } from '@/domain/sounds';
 import type { MatchDetails } from '@/domain/types';
@@ -135,6 +137,10 @@ async function applyMatchEndAlert(
     return;
   }
   if ((await getAlertPermission()) !== 'granted') return;
+  for (const next of [plan, ...planKeeperAlerts(details, prefs, Date.now())]) await schedule(next);
+}
+
+async function schedule(plan: MatchEndAlertPlan) {
   await Notifications.scheduleNotificationAsync({
     identifier: plan.identifier,
     content: {

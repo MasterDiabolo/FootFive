@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import {
   canDecrease,
@@ -10,6 +10,7 @@ import {
   DURATION_MIN_MIN,
   increaseDuration,
 } from '@/domain/duration';
+import { canRotate, KEEPER_CHOICES } from '@/domain/keeper';
 import { formatClock } from '@/domain/clock';
 import { playersLabel } from '@/domain/stats';
 import { createMatch } from '@/data/matchRepository';
@@ -23,7 +24,7 @@ import { showError } from '@/ui/confirm';
 import { IconStepButton } from '@/ui/IconStepButton';
 import { Screen } from '@/ui/Screen';
 import { Muted } from '@/ui/Text';
-import { font, spacing } from '@/ui/theme';
+import { font, radius, spacing, touch } from '@/ui/theme';
 import { createThemedStyles } from '@/ui/ThemeContext';
 import { t } from '@/i18n/i18n';
 
@@ -33,6 +34,7 @@ export default function DurationScreen() {
   const { draft, setDraft, resetDraft } = useDraft();
   const minutes = draft.durationMinutes;
   const { sounds } = usePreferences();
+  const rotating = canRotate(draft.players);
   const [launching, setLaunching] = useState(false);
 
   const launch = async () => {
@@ -49,6 +51,7 @@ export default function DurationScreen() {
           durationMinutes: minutes,
           teamNames: draft.teamNames,
           halfTime: draft.halfTime,
+          keeperMinutes: rotating ? draft.keeperMinutes : 0,
         },
         Date.now(),
       );
@@ -133,6 +136,38 @@ export default function DurationScreen() {
             />
           </SettingsGroup>
         </View>
+        {rotating ? (
+          <View style={styles.keeper}>
+            <Text style={styles.keeperTitle}>🧤 {t('Gardien tournant')}</Text>
+            <View style={styles.choices} accessibilityRole="radiogroup">
+              {KEEPER_CHOICES.map((n) => {
+                const selected = draft.keeperMinutes === n;
+                return (
+                  <Pressable
+                    key={n}
+                    onPress={() => setDraft((d) => ({ ...d, keeperMinutes: n }))}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    accessibilityLabel={
+                      n === 0
+                        ? t('Pas de gardien tournant')
+                        : t('Changer de gardien toutes les {n} minutes', { n })
+                    }
+                    testID={`keeper-${n}`}
+                    style={[styles.choice, selected && styles.choiceSelected]}
+                  >
+                    <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>
+                      {n === 0 ? t('Non') : `${n} min`}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Muted>
+              {t('Un rappel à chaque changement. Les joueurs passent au but dans l’ordre de la liste.')}
+            </Muted>
+          </View>
+        ) : null}
       </View>
     </Screen>
   );
@@ -145,4 +180,20 @@ const useStyles = createThemedStyles((colors) => ({
   value: { color: colors.text, fontSize: 96, fontWeight: '900', lineHeight: 104, ...font.tabular },
   unit: { color: colors.textMuted, fontSize: 18, fontWeight: '600' },
   options: { alignSelf: 'stretch' },
+  keeper: { alignSelf: 'stretch', gap: spacing.sm },
+  keeperTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  choices: { flexDirection: 'row', gap: spacing.xs },
+  choice: {
+    flex: 1,
+    minHeight: touch.min,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  choiceText: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  choiceTextSelected: { color: colors.onPrimary },
 }));

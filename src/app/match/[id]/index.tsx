@@ -22,6 +22,7 @@ import { EventList } from '@/features/liveMatch/EventList';
 import { EventSheet } from '@/features/liveMatch/EventSheet';
 import { GoalList } from '@/features/liveMatch/GoalList';
 import { GoalSheet } from '@/features/liveMatch/GoalSheet';
+import { KeeperBar } from '@/features/liveMatch/KeeperBar';
 import { LastGoalBar } from '@/features/liveMatch/LastGoalBar';
 import { Scoreboard } from '@/features/liveMatch/Scoreboard';
 import { TeamScoreboard } from '@/features/liveMatch/TeamScoreboard';
@@ -191,6 +192,7 @@ export default function LiveMatchScreen() {
         teamNames,
         initialDurationMinutes(current.match),
         current.match.halfTime !== 'none',
+        current.match.keeperMinutes,
       ),
     );
     router.replace('/new/players');
@@ -321,6 +323,7 @@ export default function LiveMatchScreen() {
             {t('Écoulé')} {formatElapsed(derived.elapsedMs)} / {formatElapsed(match.plannedDurationMs)}
           </Text>
         </View>
+        {derived.keeper ? <KeeperBar state={derived.keeper} /> : null}
         <View style={styles.controls}>
           {paused ? (
             <AppButton

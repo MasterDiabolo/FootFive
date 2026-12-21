@@ -33,6 +33,7 @@ interface MatchRow {
   team_b_name: string;
   extra_time_ms: number;
   half_time: string;
+  keeper_interval_min: number;
 }
 
 interface MatchPlayerRow {
@@ -69,6 +70,7 @@ const toMatch = (r: MatchRow): Match => ({
   teamBName: r.team_b_name,
   extraTimeMs: r.extra_time_ms,
   halfTime: parseHalfTimeState(r.half_time),
+  keeperMinutes: r.keeper_interval_min,
 });
 
 const toMatchPlayer = (r: MatchPlayerRow): MatchPlayer => ({
@@ -114,6 +116,8 @@ export interface NewMatchInput {
   teamNames: Record<TeamSide, string>;
   /** Arrêt automatique du chrono à la moitié du temps. */
   halfTime?: boolean;
+  /** Gardien tournant : minutes entre deux changements (0 ou absent : aucun rappel). */
+  keeperMinutes?: number;
 }
 
 export class MatchError extends Error {}
@@ -127,13 +131,16 @@ export function createMatch(db: Db, input: NewMatchInput, now: number): Match {
   if (!Number.isInteger(input.durationMinutes) || input.durationMinutes <= 0) {
     throw new MatchError(t('Durée invalide.'));
   }
+  const keeperMinutes = input.keeperMinutes ?? 0;
+  if (!Number.isInteger(keeperMinutes) || keeperMinutes < 0) throw new MatchError(t('Durée invalide.'));
   return db.transaction(() => {
     const id = newId();
     const plannedDurationMs = input.durationMinutes * 60_000;
     db.run(
       `INSERT INTO matches (id, status, planned_duration_ms, created_at, started_at,
-                            elapsed_before_pause_ms, running_since, team_a_name, team_b_name, half_time)
-       VALUES (?, 'running', ?, ?, ?, 0, ?, ?, ?, ?)`,
+                            elapsed_before_pause_ms, running_since, team_a_name, team_b_name, half_time,
+                            keeper_interval_min)
+       VALUES (?, 'running', ?, ?, ?, 0, ?, ?, ?, ?, ?)`,
       [
         id,
         plannedDurationMs,
@@ -143,6 +150,7 @@ export function createMatch(db: Db, input: NewMatchInput, now: number): Match {
         cleanTeamName(input.teamNames.A, 'A'),
         cleanTeamName(input.teamNames.B, 'B'),
         input.halfTime ? 'pending' : 'none',
+        keeperMinutes,
       ],
     );
     const seen = new Set<string>();
@@ -347,6 +355,7 @@ export function createRematch(db: Db, matchId: string, now: number): Match {
       durationMinutes: initialDurationMinutes(details.match),
       teamNames: { A: details.match.teamAName, B: details.match.teamBName },
       halfTime: details.match.halfTime !== 'none',
+      keeperMinutes: details.match.keeperMinutes,
     },
     now,
   );

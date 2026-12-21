@@ -18,7 +18,7 @@ import { SCHEMA_VERSION } from './migrations';
  */
 
 export const BACKUP_FORMAT = 'five-backup';
-/** v1 : sans passes décisives, fautes ni cartons. Une sauvegarde v1 se restaure toujours. */
+/** v1 : sans passes décisives, fautes, cartons ni gardien tournant. Une sauvegarde v1 se restaure toujours. */
 export const BACKUP_VERSION = 2;
 
 export interface BackupPlayer {
@@ -39,6 +39,7 @@ export interface BackupMatch {
   teamBName: string;
   extraTimeMs: number;
   halfTime: string;
+  keeperMinutes: number;
 }
 
 export interface BackupMatchPlayer {
@@ -89,7 +90,8 @@ export function exportBackup(db: Db, now: number): Backup {
     `SELECT id, planned_duration_ms AS plannedDurationMs, created_at AS createdAt,
             started_at AS startedAt, ended_at AS endedAt, played_duration_ms AS playedDurationMs,
             end_reason AS endReason, team_a_name AS teamAName, team_b_name AS teamBName,
-            extra_time_ms AS extraTimeMs, half_time AS halfTime
+            extra_time_ms AS extraTimeMs, half_time AS halfTime,
+            keeper_interval_min AS keeperMinutes
        FROM matches WHERE status = 'finished' ORDER BY started_at`,
   );
   return {
@@ -190,10 +192,11 @@ export function parseBackup(text: string): Backup {
         str(m.teamAName, 60) &&
         str(m.teamBName, 60) &&
         int(m.extraTimeMs) &&
-        (HALF_TIME_STATES as readonly unknown[]).includes(m.halfTime),
+        (HALF_TIME_STATES as readonly unknown[]).includes(m.halfTime) &&
+        (m.keeperMinutes === undefined || int(m.keeperMinutes)),
       msg('match'),
     );
-    return m as unknown as BackupMatch;
+    return { ...m, keeperMinutes: m.keeperMinutes ?? 0 } as unknown as BackupMatch;
   });
   const matchIds = new Set(matches.map((m) => m.id));
   check(matchIds.size === matches.length, msg('match en double'));
@@ -311,8 +314,9 @@ export function importBackup(db: Db, backup: Backup): ImportResult {
       db.run(
         `INSERT INTO matches (id, status, planned_duration_ms, created_at, started_at, ended_at,
                               elapsed_before_pause_ms, running_since, played_duration_ms, end_reason,
-                              team_a_name, team_b_name, extra_time_ms, half_time)
-         VALUES (?, 'finished', ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)`,
+                              team_a_name, team_b_name, extra_time_ms, half_time,
+                              keeper_interval_min)
+         VALUES (?, 'finished', ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`,
         [
           m.id,
           m.plannedDurationMs,
@@ -326,6 +330,7 @@ export function importBackup(db: Db, backup: Backup): ImportResult {
           m.teamBName,
           m.extraTimeMs,
           m.halfTime,
+          m.keeperMinutes,
         ],
       );
       result.matchesAdded++;

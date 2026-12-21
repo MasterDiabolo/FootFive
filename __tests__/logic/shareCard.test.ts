@@ -34,6 +34,7 @@ const match: Match = {
   teamBName: 'Blancs',
   extraTimeMs: 0,
   halfTime: 'none',
+  keeperMinutes: 0,
 };
 
 describe('image de partage', () => {

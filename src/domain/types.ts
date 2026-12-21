@@ -32,6 +32,8 @@ export interface Match {
   extraTimeMs: number;
   /** Mi-temps facultative : à venir, en cours, passée, ou aucune. */
   halfTime: HalfTimeState;
+  /** Gardien tournant : minutes entre deux changements, 0 si aucun rappel. */
+  keeperMinutes: number;
 }
 
 export interface MatchPlayer {

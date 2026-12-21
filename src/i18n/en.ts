@@ -347,4 +347,13 @@ export const en: Record<string, string> = {
   'Retirer de la liste ?': 'Remove from the list?',
   Retirer: 'Remove',
   'Noter une faute ou un carton': 'Record a foul or a card',
+  'Gardiens : {a} et {b}': 'Goalkeepers: {a} and {b}',
+  'Gardiens : {a} et {b}. Changement dans {time}': 'Goalkeepers: {a} and {b}. Change in {time}',
+  'Changement de gardien': 'Goalkeeper change',
+  'Gardien tournant': 'Rotating goalkeeper',
+  'Pas de gardien tournant': 'No rotating goalkeeper',
+  'Changer de gardien toutes les {n} minutes': 'Change goalkeeper every {n} minutes',
+  Non: 'No',
+  'Un rappel à chaque changement. Les joueurs passent au but dans l’ordre de la liste.':
+    'A reminder at each change. Players take turns in goal in list order.',
 };

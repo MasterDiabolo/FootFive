@@ -83,6 +83,10 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX match_events_match_idx ON match_events(match_id, elapsed_ms);
   `,
+  // v7 : gardien tournant (minutes entre deux changements, 0 : pas de rappel)
+  `
+  ALTER TABLE matches ADD COLUMN keeper_interval_min INTEGER NOT NULL DEFAULT 0 CHECK (keeper_interval_min >= 0);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

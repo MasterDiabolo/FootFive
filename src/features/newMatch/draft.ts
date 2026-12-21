@@ -18,6 +18,8 @@ export interface Draft {
   durationMinutes: number;
   /** Arrêt automatique du chrono à la moitié du temps. */
   halfTime: boolean;
+  /** Gardien tournant : minutes entre deux changements, 0 si aucun rappel. */
+  keeperMinutes: number;
 }
 
 export const emptyDraft = (): Draft => ({
@@ -25,6 +27,7 @@ export const emptyDraft = (): Draft => ({
   teamNames: { A: t(DEFAULT_TEAM_NAMES.A), B: t(DEFAULT_TEAM_NAMES.B) },
   durationMinutes: DURATION_DEFAULT_MIN,
   halfTime: false,
+  keeperMinutes: 0,
 });
 
 export type DraftResult = { ok: true; draft: Draft } | { ok: false; error: NicknameError };
@@ -99,11 +102,13 @@ export function draftFromMatch(
   teamNames: Record<TeamSide, string>,
   durationMinutes: number,
   halfTime = false,
+  keeperMinutes = 0,
 ): Draft {
   return {
     players: players.map((p) => ({ key: nextKey(), nickname: p.nickname, team: p.team })),
     teamNames: { ...teamNames },
     durationMinutes,
     halfTime,
+    keeperMinutes,
   };
 }

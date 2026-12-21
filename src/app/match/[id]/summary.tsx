@@ -113,7 +113,13 @@ export default function SummaryScreen() {
           variant="secondary"
           onPress={() => {
             setDraft(() =>
-              draftFromMatch(players, teamNames, initialDurationMinutes(match), match.halfTime !== 'none'),
+              draftFromMatch(
+                players,
+                teamNames,
+                initialDurationMinutes(match),
+                match.halfTime !== 'none',
+                match.keeperMinutes,
+              ),
             );
             router.push('/new/players');
           }}

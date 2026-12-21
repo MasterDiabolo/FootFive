@@ -1,5 +1,6 @@
 import { expiryTimestamp } from './clock';
-import { halfTimeTimestamp } from './halfTime';
+import { halfTimePoint, halfTimeTimestamp } from './halfTime';
+import { canRotate, keeperIntervalMs, keepersAt } from './keeper';
 import type { SoundPreferences } from './sounds';
 import { teamScore } from './stats';
 import type { MatchDetails } from './types';
@@ -95,4 +96,41 @@ export function planMatchEndAlert(
     body: `${t('Le temps est écoulé.')} ${scoreLine}`,
     matchId: match.id,
   };
+}
+
+/** Nombre de changements de gardien programmés d'avance (reprogrammés à chaque but, pause, reprise). */
+export const KEEPER_ALERTS_AHEAD = 12;
+
+/**
+ * Alertes de changement de gardien, écran éteint. Celles qui tombent à la mi-temps, à la fin ou
+ * après n'y sont pas : le chrono s'arrête et une autre alerte prévient déjà.
+ */
+export function planKeeperAlerts(
+  details: MatchDetails | undefined,
+  prefs: Pick<SoundPreferences, 'endWhistle' | 'vibrations'>,
+  now: number,
+): MatchEndAlertPlan[] {
+  if (!details || details.match.status !== 'running') return [];
+  const { match, players } = details;
+  if (match.runningSince === null) return [];
+  const interval = keeperIntervalMs(match);
+  const channel = channelFor(prefs);
+  if (!channel || interval <= 0 || !canRotate(players)) return [];
+  const stop = match.halfTime === 'pending' ? halfTimePoint(match) : match.plannedDurationMs;
+  // Instant réel où le temps de jeu vaut zéro, si le chrono n'avait jamais été arrêté.
+  const origin = match.runningSince - match.elapsedBeforePauseMs;
+  const plans: MatchEndAlertPlan[] = [];
+  const first = Math.floor(Math.max(0, now - origin) / interval) + 1;
+  for (let shift = first; shift * interval < stop && plans.length < KEEPER_ALERTS_AHEAD; shift++) {
+    const keepers = keepersAt(players, shift);
+    plans.push({
+      identifier: `${MATCH_END_ALERT_PREFIX}keeper-${shift}-${match.id}`,
+      at: origin + shift * interval,
+      channel,
+      title: t('Changement de gardien'),
+      body: `🧤 ${match.teamAName}${t(' : ')}${keepers.A} · ${match.teamBName}${t(' : ')}${keepers.B}`,
+      matchId: match.id,
+    });
+  }
+  return plans;
 }
