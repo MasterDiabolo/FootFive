@@ -1,9 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ordinal } from '@/domain/career';
 import { goalsLabel, type ScorerRow } from '@/domain/stats';
 import { TeamDot } from '@/ui/TeamDot';
 import { font, radius, spacing } from '@/ui/theme';
 import { createThemedStyles } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 /** Classement des buteurs : rang (ex æquo partagés), surnom, équipe, buts. */
 export function Scoreboard({ rows, compact = false }: { rows: readonly ScorerRow[]; compact?: boolean }) {
@@ -18,7 +20,7 @@ export function Scoreboard({ rows, compact = false }: { rows: readonly ScorerRow
             key={row.playerId}
             style={[styles.row, compact && styles.rowCompact, i > 0 && styles.separator]}
             accessible
-            accessibilityLabel={`${row.rank}e, ${row.nickname}, ${goalsLabel(row.goals)}`}
+            accessibilityLabel={`${ordinal(row.rank)}, ${row.nickname}, ${goalsLabel(row.goals)}`}
             testID={`scorer-${row.nickname}`}
           >
             <Text style={[styles.rank, row.rank === 1 && row.goals > 0 && styles.leader]}>
@@ -27,7 +29,12 @@ export function Scoreboard({ rows, compact = false }: { rows: readonly ScorerRow
             <TeamDot team={row.team} />
             <Text style={styles.name} numberOfLines={1}>
               {row.nickname}
-              {row.ownGoals > 0 ? <Text style={styles.csc}> {row.ownGoals} csc</Text> : null}
+              {row.ownGoals > 0 ? (
+                <Text style={styles.csc}>
+                  {' '}
+                  {row.ownGoals} {t('csc')}
+                </Text>
+              ) : null}
             </Text>
             <Text style={[styles.goals, row.goals === 0 && styles.zero]}>{row.goals}</Text>
           </View>

@@ -8,17 +8,19 @@ import {
   parseBackup,
   previewImport,
 } from '@/data/backupRepository';
+import { goalsLabel } from '@/domain/stats';
 import { ActionRow, SettingsGroup } from '@/features/settings/SettingsRows';
 import { useDb } from '@/hooks/DbContext';
 import { confirm, showError } from '@/ui/confirm';
 import { Muted, SectionTitle } from '@/ui/Text';
 import { spacing } from '@/ui/theme';
 import { createThemedStyles } from '@/ui/ThemeContext';
+import { t, tp } from '@/i18n/i18n';
 
 import { pickTextFile, saveToFolder, shareFile } from './backupFiles';
 
-const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
-const newPlayers = (n: number) => (n > 1 ? `${n} nouveaux joueurs` : `${n} nouveau joueur`);
+const matches = (n: number) => tp(n, '{n} match', '{n} matchs');
+const newPlayers = (n: number) => tp(n, '{n} nouveau joueur', '{n} nouveaux joueurs');
 
 /** Réglages → Sauvegarde : enregistrer, envoyer ou restaurer les matchs. */
 export function BackupSection() {
@@ -52,8 +54,8 @@ export function BackupSection() {
       const { json, fileName, count } = content();
       if (await saveToFolder(json, fileName)) {
         Alert.alert(
-          'Sauvegarde enregistrée',
-          `${fileName}\n${plural(count, 'match')} sauvegardé${count > 1 ? 's' : ''}.`,
+          t('Sauvegarde enregistrée'),
+          `${fileName}\n${tp(count, '{n} match sauvegardé.', '{n} matchs sauvegardés.')}`,
         );
       }
     });
@@ -71,24 +73,30 @@ export function BackupSection() {
       const backup = parseBackup(text);
       const { newMatches, knownMatches } = previewImport(db, backup);
       if (newMatches === 0) {
-        Alert.alert('Rien à ajouter', 'Tous les matchs de cette sauvegarde sont déjà sur ce téléphone.');
+        Alert.alert(
+          t('Rien à ajouter'),
+          t('Tous les matchs de cette sauvegarde sont déjà sur ce téléphone.'),
+        );
         return;
       }
       confirm({
-        title: 'Restaurer la sauvegarde ?',
+        title: t('Restaurer la sauvegarde ?'),
         message:
-          `${plural(newMatches, 'match')} à ajouter` +
+          t('{matches} à ajouter', { matches: matches(newMatches) }) +
           (knownMatches > 0
-            ? `, ${plural(knownMatches, 'match')} déjà présent${knownMatches > 1 ? 's' : ''} (ignoré${knownMatches > 1 ? 's' : ''})`
+            ? `, ${tp(knownMatches, '{n} match déjà présent (ignoré)', '{n} matchs déjà présents (ignorés)')}`
             : '') +
-          '.\nRien n’est supprimé ni modifié sur ce téléphone.',
-        confirmLabel: 'Restaurer',
+          `.\n${t('Rien n’est supprimé ni modifié sur ce téléphone.')}`,
+        confirmLabel: t('Restaurer'),
         onConfirm: () => {
           try {
             const result = importBackup(db, backup);
             Alert.alert(
-              'Sauvegarde restaurée',
-              `${plural(result.matchesAdded, 'match')} et ${plural(result.goalsAdded, 'but')} ajoutés` +
+              t('Sauvegarde restaurée'),
+              t('{matches} et {goals} ajoutés', {
+                matches: matches(result.matchesAdded),
+                goals: goalsLabel(result.goalsAdded),
+              }) +
                 (result.playersAdded > 0 ? `, ${newPlayers(result.playersAdded)}` : '') +
                 '.',
             );
@@ -101,28 +109,28 @@ export function BackupSection() {
 
   return (
     <View style={styles.section}>
-      <SectionTitle>Sauvegarde</SectionTitle>
+      <SectionTitle>{t('Sauvegarde')}</SectionTitle>
       <SettingsGroup>
         <ActionRow
           first
-          label="Enregistrer une sauvegarde"
-          description="Dans un dossier du téléphone, par exemple Documents."
+          label={t('Enregistrer une sauvegarde')}
+          description={t('Dans un dossier du téléphone, par exemple Documents.')}
           icon="download-outline"
           disabled={busy}
           onPress={save}
           testID="backup-save"
         />
         <ActionRow
-          label="Envoyer la sauvegarde"
-          description="Par Drive, e-mail ou messagerie."
+          label={t('Envoyer la sauvegarde')}
+          description={t('Par Drive, e-mail ou messagerie.')}
           icon="cloud-upload-outline"
           disabled={busy}
           onPress={send}
           testID="backup-share"
         />
         <ActionRow
-          label="Restaurer une sauvegarde"
-          description="Ajoute les matchs du fichier. Rien n’est supprimé."
+          label={t('Restaurer une sauvegarde')}
+          description={t('Ajoute les matchs du fichier. Rien n’est supprimé.')}
           icon="refresh-circle-outline"
           disabled={busy}
           onPress={restore}
@@ -130,8 +138,9 @@ export function BackupSection() {
         />
       </SettingsGroup>
       <Muted>
-        La sauvegarde contient les joueurs et les matchs terminés (fichier JSON). Pratique pour changer de
-        téléphone ou garder une copie. Les réglages n’y sont pas.
+        {t(
+          'La sauvegarde contient les joueurs et les matchs terminés (fichier JSON). Pratique pour changer de téléphone ou garder une copie. Les réglages n’y sont pas.',
+        )}
       </Muted>
     </View>
   );

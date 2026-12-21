@@ -2,8 +2,9 @@ import { formatDuration } from './clock';
 import { formatMinute } from './minute';
 import { formatMatchDate } from './shareText';
 import { joinNames } from './career';
-import { buildTimeline, goalsLabel, rankScorers, teamScore } from './stats';
+import { buildTimeline, goalsLabel, playersLabel, rankScorers, teamScore } from './stats';
 import type { MatchDetails, TeamSide } from './types';
+import { t } from '@/i18n/i18n';
 
 /** Contenu de l'image de partage d'un match : seulement des textes, la mise en page est ailleurs. */
 
@@ -46,7 +47,7 @@ export function buildShareCard(
       if (row.goal.team !== side) continue;
       const key = `${row.goal.playerId}${row.ownGoal ? ':csc' : ''}`;
       const group = groups.get(key) ?? {
-        name: row.ownGoal ? `${row.nickname} (csc)` : row.nickname,
+        name: row.ownGoal ? `${row.nickname} ${t('(csc)')}` : row.nickname,
         minutes: [],
       };
       group.minutes.push(formatMinute(row.minute));
@@ -71,14 +72,20 @@ export function buildShareCard(
 
   const duration =
     match.extraTimeMs > 0
-      ? `${formatDuration(playedDurationMs)} (dont ${formatDuration(match.extraTimeMs)} de prolongation)`
+      ? t('{played} (dont {extra} de prolongation)', {
+          played: formatDuration(playedDurationMs),
+          extra: formatDuration(match.extraTimeMs),
+        })
       : formatDuration(playedDurationMs);
 
   return {
     date: formatMatchDate(match.startedAt),
     teams: [team('A'), team('B')],
-    result: score.A === score.B ? 'Match nul' : `Victoire : ${teamName(score.A > score.B ? 'A' : 'B')}`,
-    facts: `${duration} · ${goalsLabel(goals.length)} · ${players.length} joueurs`,
+    result:
+      score.A === score.B
+        ? t('Match nul')
+        : t('Victoire : {team}', { team: teamName(score.A > score.B ? 'A' : 'B') }),
+    facts: `${duration} · ${goalsLabel(goals.length)} · ${playersLabel(players.length)}`,
     topScorer,
   };
 }

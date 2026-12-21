@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { t } from '@/i18n/i18n';
 
 /** Écriture et lecture des fichiers de sauvegarde sur le téléphone (le contenu est fait ailleurs). */
 
@@ -24,7 +25,7 @@ export async function saveToFolder(content: string, fileName: string): Promise<b
 /** Ouvre le menu de partage avec le fichier (Drive, e-mail, messagerie…). */
 export async function shareFile(content: string, fileName: string): Promise<void> {
   if (!(await Sharing.isAvailableAsync())) {
-    throw new Error('Le partage de fichiers n’est pas disponible sur cet appareil.');
+    throw new Error(t('Le partage de fichiers n’est pas disponible sur cet appareil.'));
   }
   const file = new File(Paths.cache, fileName);
   file.create({ overwrite: true });
@@ -32,7 +33,7 @@ export async function shareFile(content: string, fileName: string): Promise<void
   await Sharing.shareAsync(file.uri, {
     mimeType: MIME,
     UTI: 'public.json',
-    dialogTitle: 'Envoyer la sauvegarde',
+    dialogTitle: t('Envoyer la sauvegarde'),
   });
 }
 

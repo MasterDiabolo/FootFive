@@ -11,6 +11,7 @@ import {
   increaseDuration,
 } from '@/domain/duration';
 import { formatClock } from '@/domain/clock';
+import { playersLabel } from '@/domain/stats';
 import { createMatch } from '@/data/matchRepository';
 import { requestAlertPermission } from '@/features/feedback/matchEndAlert';
 import { useDraft } from '@/features/newMatch/DraftContext';
@@ -24,6 +25,7 @@ import { Screen } from '@/ui/Screen';
 import { Muted } from '@/ui/Text';
 import { font, spacing } from '@/ui/theme';
 import { createThemedStyles } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 export default function DurationScreen() {
   const styles = useStyles();
@@ -66,7 +68,7 @@ export default function DurationScreen() {
     <Screen
       footer={
         <AppButton
-          label="LANCER LE MATCH"
+          label={t('LANCER LE MATCH')}
           icon="play"
           size="lg"
           onPress={launch}
@@ -77,39 +79,53 @@ export default function DurationScreen() {
     >
       <View style={styles.center}>
         <Muted>
-          {draft.players.length} joueurs · {draft.teamNames.A} contre {draft.teamNames.B}
+          {t('{players} · {teamA} contre {teamB}', {
+            players: playersLabel(draft.players.length),
+            teamA: draft.teamNames.A,
+            teamB: draft.teamNames.B,
+          })}
         </Muted>
         <View style={styles.stepper}>
           <IconStepButton
             icon="remove"
-            label="Diminuer de 5 minutes"
+            label={t('Diminuer de 5 minutes')}
             disabled={!canDecrease(minutes)}
             onPress={() => setDraft((d) => ({ ...d, durationMinutes: decreaseDuration(d.durationMinutes) }))}
             testID="duration-minus"
           />
-          <View style={styles.valueBox} accessible accessibilityLabel={`Durée : ${minutes} minutes`}>
+          <View
+            style={styles.valueBox}
+            accessible
+            accessibilityLabel={t('Durée : {n} minutes', { n: minutes })}
+          >
             <Text style={styles.value} testID="duration-value">
               {minutes}
             </Text>
-            <Text style={styles.unit}>minutes</Text>
+            <Text style={styles.unit}>{t('minutes')}</Text>
           </View>
           <IconStepButton
             icon="add"
-            label="Augmenter de 5 minutes"
+            label={t('Augmenter de 5 minutes')}
             disabled={!canIncrease(minutes)}
             onPress={() => setDraft((d) => ({ ...d, durationMinutes: increaseDuration(d.durationMinutes) }))}
             testID="duration-plus"
           />
         </View>
         <Muted>
-          Par tranches de 5 minutes, de {DURATION_MIN_MIN} à {DURATION_MAX_MIN} minutes.
+          {t('Par tranches de 5 minutes, de {min} à {max} minutes.', {
+            min: DURATION_MIN_MIN,
+            max: DURATION_MAX_MIN,
+          })}
         </Muted>
         <View style={styles.options}>
           <SettingsGroup>
             <SwitchRow
               first
-              label="Mi-temps"
-              description={`Le chrono s’arrête tout seul à ${formatClock((minutes * 60_000) / 2)}, avec un coup de sifflet. Tu lances la 2e mi-temps quand tu veux.`}
+              label={t('Mi-temps')}
+              description={t(
+                'Le chrono s’arrête tout seul à {time}, avec un coup de sifflet. Tu lances la 2e mi-temps quand tu veux.',
+                { time: formatClock((minutes * 60_000) / 2) },
+              )}
               icon="pause-circle-outline"
               value={draft.halfTime}
               onChange={(halfTime) => setDraft((d) => ({ ...d, halfTime }))}

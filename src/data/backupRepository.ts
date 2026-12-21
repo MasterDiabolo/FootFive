@@ -1,5 +1,6 @@
 import { HALF_TIME_STATES } from '@/domain/halfTime';
 import { cleanNickname, nicknameKey } from '@/domain/nickname';
+import { msg, t } from '@/i18n/i18n';
 
 import type { Db } from './db';
 import { SCHEMA_VERSION } from './migrations';
@@ -111,7 +112,7 @@ export function backupFileName(now: number): string {
 // ---------------------------------------------------------------------------------------------
 // Lecture et vérification d'un fichier : rien n'est écrit tant que tout n'a pas été vérifié.
 
-const INVALID = 'Ce fichier n’est pas une sauvegarde Five valide.';
+const INVALID = msg('Ce fichier n’est pas une sauvegarde Five valide.');
 
 type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -122,12 +123,12 @@ const side = (v: unknown): v is 'A' | 'B' => v === 'A' || v === 'B';
 
 function list(data: Json, key: string): Json[] {
   const value = data[key];
-  if (!Array.isArray(value) || !value.every(isObject)) throw new BackupError(INVALID);
+  if (!Array.isArray(value) || !value.every(isObject)) throw new BackupError(t(INVALID));
   return value;
 }
 
 function check(ok: boolean, what: string): void {
-  if (!ok) throw new BackupError(`${INVALID} (${what})`);
+  if (!ok) throw new BackupError(`${t(INVALID)} (${t(what)})`);
 }
 
 export function parseBackup(text: string): Backup {
@@ -135,18 +136,18 @@ export function parseBackup(text: string): Backup {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new BackupError(INVALID);
+    throw new BackupError(t(INVALID));
   }
-  if (!isObject(data) || data.format !== BACKUP_FORMAT) throw new BackupError(INVALID);
+  if (!isObject(data) || data.format !== BACKUP_FORMAT) throw new BackupError(t(INVALID));
   if (data.version !== BACKUP_VERSION) {
     throw new BackupError(
-      'Cette sauvegarde vient d’une version plus récente de Five : mets l’application à jour.',
+      t('Cette sauvegarde vient d’une version plus récente de Five : mets l’application à jour.'),
     );
   }
 
   const players = list(data, 'players').map((p) => {
-    check(str(p.id) && str(p.nickname, 40) && int(p.createdAt), 'joueur');
-    check(cleanNickname(p.nickname as string).length > 0, 'joueur');
+    check(str(p.id) && str(p.nickname, 40) && int(p.createdAt), msg('joueur'));
+    check(cleanNickname(p.nickname as string).length > 0, msg('joueur'));
     return {
       id: p.id,
       nickname: cleanNickname(p.nickname as string),
@@ -168,12 +169,12 @@ export function parseBackup(text: string): Backup {
         str(m.teamBName, 60) &&
         int(m.extraTimeMs) &&
         (HALF_TIME_STATES as readonly unknown[]).includes(m.halfTime),
-      'match',
+      msg('match'),
     );
     return m as unknown as BackupMatch;
   });
   const matchIds = new Set(matches.map((m) => m.id));
-  check(matchIds.size === matches.length, 'match en double');
+  check(matchIds.size === matches.length, msg('match en double'));
 
   const matchPlayers = list(data, 'matchPlayers').map((mp) => {
     check(
@@ -182,7 +183,7 @@ export function parseBackup(text: string): Backup {
         str(mp.nickname, 40) &&
         side(mp.team) &&
         int(mp.position),
-      'participant',
+      msg('participant'),
     );
     return mp as unknown as BackupMatchPlayer;
   });
@@ -196,7 +197,7 @@ export function parseBackup(text: string): Backup {
         int(g.elapsedMs) &&
         int(g.recordedAt) &&
         intOrNull(g.updatedAt),
-      'but',
+      msg('but'),
     );
     return g as unknown as BackupGoal;
   });

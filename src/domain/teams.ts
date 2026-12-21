@@ -1,6 +1,7 @@
 import type { TeamSide } from './types';
+import { msg, t } from '@/i18n/i18n';
 
-export const DEFAULT_TEAM_NAMES: Record<TeamSide, string> = { A: 'Équipe A', B: 'Équipe B' };
+export const DEFAULT_TEAM_NAMES: Record<TeamSide, string> = { A: msg('Équipe A'), B: msg('Équipe B') };
 
 export const TEAM_NAME_MAX_LENGTH = 16;
 
@@ -45,5 +46,5 @@ export function checkTeams(teams: readonly TeamSide[]): TeamsCheck {
 
 export function cleanTeamName(raw: string, side: TeamSide): string {
   const value = raw.trim().replace(/\s+/g, ' ').slice(0, TEAM_NAME_MAX_LENGTH);
-  return value.length > 0 ? value : DEFAULT_TEAM_NAMES[side];
+  return value.length > 0 ? value : t(DEFAULT_TEAM_NAMES[side]);
 }

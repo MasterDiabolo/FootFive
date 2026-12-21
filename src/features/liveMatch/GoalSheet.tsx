@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { otherTeam, type MatchPlayer, type TeamSide } from '@/domain/types';
 import { radius, spacing, touch } from '@/ui/theme';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 interface Props {
   visible: boolean;
@@ -47,21 +48,21 @@ function SheetBody({ title, teamNames, players, onSelect, onCancel }: Props) {
 
   return (
     <View style={styles.backdrop}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel="Fermer" />
+      <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel={t('Fermer')} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]} testID="goal-sheet">
         <View style={styles.handle} />
         <Text style={styles.title}>{title}</Text>
 
         {team === null ? (
           <>
-            <Text style={styles.subtitle}>Quelle équipe a marqué ?</Text>
+            <Text style={styles.subtitle}>{t('Quelle équipe a marqué ?')}</Text>
             <View style={styles.teams}>
               {(['A', 'B'] as const).map((side) => (
                 <Pressable
                   key={side}
                   onPress={() => setTeam(side)}
                   accessibilityRole="button"
-                  accessibilityLabel={`But pour ${teamNames[side]}`}
+                  accessibilityLabel={t('But pour {team}', { team: teamNames[side] })}
                   testID={`goal-team-${side}`}
                   style={({ pressed }) => [
                     styles.teamBtn,
@@ -82,10 +83,10 @@ function SheetBody({ title, teamNames, players, onSelect, onCancel }: Props) {
           <>
             <View style={styles.stepHeader}>
               <Pressable onPress={() => setTeam(null)} accessibilityRole="button" style={styles.back}>
-                <Text style={styles.backText}>‹ Équipe</Text>
+                <Text style={styles.backText}>‹ {t('Équipe')}</Text>
               </Pressable>
               <Text style={[styles.subtitle, { color: colors.teams[team] }]} numberOfLines={1}>
-                Qui a marqué pour {teamNames[team]} ?
+                {t('Qui a marqué pour {team} ?', { team: teamNames[team] })}
               </Text>
             </View>
             <ScrollView style={styles.list} contentContainerStyle={styles.grid}>
@@ -96,7 +97,7 @@ function SheetBody({ title, teamNames, players, onSelect, onCancel }: Props) {
                 {showOwnGoal ? (
                   <>
                     <Text style={styles.ownGoalTitle}>
-                      Contre son camp (joueur de {teamNames[otherTeam(team)]})
+                      {t('Contre son camp (joueur de {team})', { team: teamNames[otherTeam(team)] })}
                     </Text>
                     <View style={styles.grid}>
                       {opponents.map((p) => (
@@ -115,7 +116,7 @@ function SheetBody({ title, teamNames, players, onSelect, onCancel }: Props) {
                     accessibilityRole="button"
                     style={styles.ownGoalLink}
                   >
-                    <Text style={styles.ownGoalLinkText}>But contre son camp ?</Text>
+                    <Text style={styles.ownGoalLinkText}>{t('But contre son camp ?')}</Text>
                   </Pressable>
                 )}
               </View>
@@ -124,7 +125,7 @@ function SheetBody({ title, teamNames, players, onSelect, onCancel }: Props) {
         )}
 
         <Pressable onPress={onCancel} accessibilityRole="button" style={styles.cancel} testID="goal-cancel">
-          <Text style={styles.cancelText}>Annuler</Text>
+          <Text style={styles.cancelText}>{t('Annuler')}</Text>
         </Pressable>
       </View>
     </View>

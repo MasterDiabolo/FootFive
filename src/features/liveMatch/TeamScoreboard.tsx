@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import type { TeamSide } from '@/domain/types';
 import { font, radius, spacing } from '@/ui/theme';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 const SIDES: TeamSide[] = ['A', 'B'];
 
@@ -25,7 +26,12 @@ export function TeamScoreboard({
     <View
       style={styles.row}
       accessible
-      accessibilityLabel={`Score : ${teamNames.A} ${score.A}, ${teamNames.B} ${score.B}`}
+      accessibilityLabel={t('Score : {teamA} {scoreA}, {teamB} {scoreB}', {
+        teamA: teamNames.A,
+        scoreA: score.A,
+        teamB: teamNames.B,
+        scoreB: score.B,
+      })}
       testID="score-header"
     >
       {SIDES.map((side) => (

@@ -32,6 +32,7 @@ import { Screen } from '@/ui/Screen';
 import { Muted, SectionTitle } from '@/ui/Text';
 import { font, radius, spacing } from '@/ui/theme';
 import { createThemedStyles } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 type SheetState = { kind: 'new'; capture: GoalCapture } | { kind: 'edit'; row: TimelineRow } | null;
 
@@ -56,8 +57,8 @@ export default function LiveMatchScreen() {
   if (!details || !derived) {
     return (
       <Screen>
-        <EmptyState icon="alert-circle-outline" title="Match introuvable" />
-        <AppButton label="Retour à l'accueil" onPress={() => router.replace('/')} />
+        <EmptyState icon="alert-circle-outline" title={t('Match introuvable')} />
+        <AppButton label={t("Retour à l'accueil")} onPress={() => router.replace('/')} />
       </Screen>
     );
   }
@@ -88,19 +89,21 @@ export default function LiveMatchScreen() {
 
   const onDeleteGoal = (row: TimelineRow) =>
     confirm({
-      title: 'Annuler ce but ?',
+      title: t('Annuler ce but ?'),
       message: `${formatMinute(row.minute)} – ${row.nickname}`,
-      confirmLabel: 'Oui, l’annuler',
-      cancelLabel: 'Non, le garder',
+      confirmLabel: t('Oui, l’annuler'),
+      cancelLabel: t('Non, le garder'),
       destructive: true,
       onConfirm: () => actions.deleteGoal(row.goal.id),
     });
 
   const onFinish = () =>
     confirm({
-      title: 'Terminer le match ?',
-      message: `Il reste ${formatRemaining(derived.remainingMs)}. Le chrono sera arrêté et aucun but ne pourra plus être ajouté.`,
-      confirmLabel: 'Terminer',
+      title: t('Terminer le match ?'),
+      message: t('Il reste {time}. Le chrono sera arrêté et aucun but ne pourra plus être ajouté.', {
+        time: formatRemaining(derived.remainingMs),
+      }),
+      confirmLabel: t('Terminer'),
       destructive: true,
       onConfirm: actions.finish,
     });
@@ -140,21 +143,21 @@ export default function LiveMatchScreen() {
   if (finished && sheet === null) {
     return (
       <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
-        <Stack.Screen options={{ title: 'Match terminé' }} />
+        <Stack.Screen options={{ title: t('Match terminé') }} />
         <View style={styles.endBox} testID="match-ended">
           <Text style={styles.endWhistle}>🏁</Text>
-          <Text style={styles.endTitle}>MATCH TERMINÉ</Text>
+          <Text style={styles.endTitle}>{t('MATCH TERMINÉ')}</Text>
           <TeamScoreboard teamNames={teamNames} score={derived.score} big />
           <Muted>
             {match.endReason === 'timer'
               ? match.extraTimeMs > 0
-                ? `Fin de la prolongation (${formatDuration(match.extraTimeMs)})`
-                : 'Fin du temps réglementaire'
-              : 'Match arrêté avant la fin du chrono'}
+                ? t('Fin de la prolongation ({duration})', { duration: formatDuration(match.extraTimeMs) })
+                : t('Fin du temps réglementaire')
+              : t('Match arrêté avant la fin du chrono')}
           </Muted>
           {match.endReason === 'timer' ? (
             <View style={styles.extraBox}>
-              <Muted>Prolongation :</Muted>
+              <Muted>{t('Prolongation :')}</Muted>
               <View style={styles.extraRow}>
                 {EXTRA_TIME_CHOICES.map((m) => (
                   <AppButton
@@ -164,7 +167,7 @@ export default function LiveMatchScreen() {
                     onPress={() => onExtend(m)}
                     style={styles.flex}
                     testID={`extend-${m}`}
-                    accessibilityHint={`Relance le chrono pour ${m} minutes de plus`}
+                    accessibilityHint={t('Relance le chrono pour {n} minutes de plus', { n: m })}
                   />
                 ))}
               </View>
@@ -173,15 +176,17 @@ export default function LiveMatchScreen() {
         </View>
         <View style={styles.endActions}>
           <AppButton
-            label="REVANCHE"
+            label={t('REVANCHE')}
             icon="refresh"
             size="lg"
             onPress={onRematch}
             testID="rematch"
-            accessibilityHint="Relance tout de suite un match avec les mêmes joueurs et les mêmes équipes"
+            accessibilityHint={t(
+              'Relance tout de suite un match avec les mêmes joueurs et les mêmes équipes',
+            )}
           />
           <AppButton
-            label="Voir les statistiques"
+            label={t('Voir les statistiques')}
             icon="stats-chart"
             variant="secondary"
             onPress={() => router.replace(`/match/${match.id}/summary`)}
@@ -189,7 +194,7 @@ export default function LiveMatchScreen() {
           />
           <View style={styles.extraRow}>
             <AppButton
-              label="Autres équipes"
+              label={t('Autres équipes')}
               icon="people-outline"
               variant="ghost"
               onPress={onOtherTeams}
@@ -197,7 +202,7 @@ export default function LiveMatchScreen() {
               testID="other-teams"
             />
             <AppButton
-              label="Accueil"
+              label={t('Accueil')}
               icon="home-outline"
               variant="ghost"
               onPress={() => router.replace('/')}
@@ -219,7 +224,11 @@ export default function LiveMatchScreen() {
       {/* Le titre est remis à jour : après une prolongation, l'écran de fin a changé le titre. */}
       <Stack.Screen
         options={{
-          title: halfTimeBreak ? 'Mi-temps' : match.extraTimeMs > 0 ? 'Prolongation' : 'Match en cours',
+          title: halfTimeBreak
+            ? t('Mi-temps')
+            : match.extraTimeMs > 0
+              ? t('Prolongation')
+              : t('Match en cours'),
         }}
       />
       {finished || !screen.keepAwake ? null : <KeepAwake />}
@@ -229,7 +238,7 @@ export default function LiveMatchScreen() {
         <View
           style={styles.clockBox}
           accessible
-          accessibilityLabel={`Temps restant ${formatRemaining(derived.remainingMs)}`}
+          accessibilityLabel={t('Temps restant {time}', { time: formatRemaining(derived.remainingMs) })}
         >
           <Text
             style={[styles.clock, paused && styles.clockPaused]}
@@ -240,17 +249,17 @@ export default function LiveMatchScreen() {
             {formatRemaining(derived.remainingMs)}
           </Text>
           <Text style={styles.elapsed} testID="clock-elapsed">
-            {halfTimeBreak ? '⏸ MI-TEMPS · ' : paused ? '⏸ EN PAUSE · ' : ''}
-            {match.halfTime === 'pending' && !paused ? '1re mi-temps · ' : ''}
-            {match.halfTime === 'done' && match.extraTimeMs === 0 ? '2e mi-temps · ' : ''}
-            {match.extraTimeMs > 0 ? `Prolongation +${formatDuration(match.extraTimeMs)} · ` : ''}Écoulé{' '}
-            {formatElapsed(derived.elapsedMs)} / {formatElapsed(match.plannedDurationMs)}
+            {halfTimeBreak ? `⏸ ${t('MI-TEMPS')} · ` : paused ? `⏸ ${t('EN PAUSE')} · ` : ''}
+            {match.halfTime === 'pending' && !paused ? `${t('1re mi-temps')} · ` : ''}
+            {match.halfTime === 'done' && match.extraTimeMs === 0 ? `${t('2e mi-temps')} · ` : ''}
+            {match.extraTimeMs > 0 ? `${t('Prolongation')} +${formatDuration(match.extraTimeMs)} · ` : ''}
+            {t('Écoulé')} {formatElapsed(derived.elapsedMs)} / {formatElapsed(match.plannedDurationMs)}
           </Text>
         </View>
         <View style={styles.controls}>
           {paused ? (
             <AppButton
-              label={halfTimeBreak ? '2e mi-temps' : 'Reprendre'}
+              label={halfTimeBreak ? t('2e mi-temps') : t('Reprendre')}
               icon="play"
               onPress={actions.resume}
               style={styles.flex}
@@ -258,7 +267,7 @@ export default function LiveMatchScreen() {
             />
           ) : (
             <AppButton
-              label="Pause"
+              label={t('Pause')}
               icon="pause"
               variant="secondary"
               onPress={actions.pause}
@@ -267,7 +276,7 @@ export default function LiveMatchScreen() {
             />
           )}
           <AppButton
-            label="Terminer"
+            label={t('Terminer')}
             icon="flag"
             variant="danger"
             onPress={onFinish}
@@ -278,11 +287,11 @@ export default function LiveMatchScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.middle}>
-        <SectionTitle>Buteurs</SectionTitle>
+        <SectionTitle>{t('Buteurs')}</SectionTitle>
         <Scoreboard rows={derived.ranking} compact />
-        <SectionTitle>Derniers buts</SectionTitle>
+        <SectionTitle>{t('Derniers buts')}</SectionTitle>
         {derived.timeline.length === 0 ? (
-          <Muted>Aucun but pour l’instant. Appuie sur BUT ! dès qu’un but est marqué.</Muted>
+          <Muted>{t('Aucun but pour l’instant. Appuie sur BUT ! dès qu’un but est marqué.')}</Muted>
         ) : (
           <GoalList
             rows={derived.timeline}
@@ -296,11 +305,11 @@ export default function LiveMatchScreen() {
         <Pressable
           onPress={onGoalPress}
           accessibilityRole="button"
-          accessibilityLabel="But ! Enregistrer un but"
+          accessibilityLabel={t('But ! Enregistrer un but')}
           testID="goal-button"
           style={({ pressed }) => [styles.goalBtn, pressed && styles.goalBtnPressed]}
         >
-          <Text style={styles.goalText}>⚽ BUT !</Text>
+          <Text style={styles.goalText}>⚽ {t('BUT !')}</Text>
         </Pressable>
       </View>
 
@@ -308,9 +317,11 @@ export default function LiveMatchScreen() {
         visible={sheet !== null}
         title={
           sheet?.kind === 'new'
-            ? `But à la ${goalMinuteLabel(sheet.capture.elapsedMs, match.plannedDurationMs)}`
+            ? t('But à la {minute}', {
+                minute: goalMinuteLabel(sheet.capture.elapsedMs, match.plannedDurationMs),
+              })
             : sheet?.kind === 'edit'
-              ? `Corriger le but de ${formatMinute(sheet.row.minute)}`
+              ? t('Corriger le but de {minute}', { minute: formatMinute(sheet.row.minute) })
               : ''
         }
         teamNames={teamNames}

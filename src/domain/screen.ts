@@ -1,3 +1,5 @@
+import { t } from '@/i18n/i18n';
+
 /** Comportement de l'écran pendant un match. */
 
 /** Délais proposés avant de baisser la luminosité, en secondes. 0 : jamais. */
@@ -24,10 +26,10 @@ export function parseDimDelay(value: string | undefined): DimDelay {
 }
 
 export function dimDelayLabel(delay: DimDelay): string {
-  if (delay === 0) return 'Jamais';
-  if (delay < 60) return `Après ${delay} s sans toucher l’écran`;
+  if (delay === 0) return t('Jamais');
+  if (delay < 60) return t('Après {n} s sans toucher l’écran', { n: delay });
   const minutes = delay / 60;
-  return `Après ${minutes} min sans toucher l’écran`;
+  return t('Après {n} min sans toucher l’écran', { n: minutes });
 }
 
 /**

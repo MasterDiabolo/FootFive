@@ -21,6 +21,7 @@ import { TeamDot } from '@/ui/TeamDot';
 import { Muted, SectionTitle } from '@/ui/Text';
 import { font, spacing } from '@/ui/theme';
 import { createThemedStyles } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 export default function SummaryScreen() {
   const styles = useStyles();
@@ -35,10 +36,10 @@ export default function SummaryScreen() {
       <Screen>
         <EmptyState
           icon="alert-circle-outline"
-          title="Match introuvable"
-          message="Il a peut-être été supprimé."
+          title={t('Match introuvable')}
+          message={t('Il a peut-être été supprimé.')}
         />
-        <AppButton label="Retour à l'accueil" onPress={() => router.replace('/')} />
+        <AppButton label={t("Retour à l'accueil")} onPress={() => router.replace('/')} />
       </Screen>
     );
   }
@@ -51,27 +52,27 @@ export default function SummaryScreen() {
   const teamNames = { A: match.teamAName, B: match.teamBName };
   const result =
     summary.outcome === 'draw'
-      ? 'Match nul'
-      : `Victoire : ${summary.outcome === 'A' ? match.teamAName : match.teamBName}`;
+      ? t('Match nul')
+      : t('Victoire : {team}', { team: summary.outcome === 'A' ? match.teamAName : match.teamBName });
 
   return (
     <Screen
       footer={
         <View style={styles.footer}>
           <AppButton
-            label="Accueil"
+            label={t('Accueil')}
             icon="home-outline"
             variant="secondary"
             onPress={() => router.replace('/')}
             style={styles.flex}
           />
           <AppButton
-            label="PARTAGER"
+            label={t('PARTAGER')}
             icon="share-social"
             onPress={() => router.push({ pathname: '/match/[id]/share', params: { id: match.id } })}
             style={styles.flex}
             testID="share"
-            accessibilityHint="Ouvre l’image du match, à partager ou à envoyer en texte"
+            accessibilityHint={t('Ouvre l’image du match, à partager ou à envoyer en texte')}
           />
         </View>
       }
@@ -80,30 +81,32 @@ export default function SummaryScreen() {
         <Muted style={styles.center}>{formatMatchDate(match.startedAt)}</Muted>
         <ScoreHeader teamNames={teamNames} score={summary.score} big />
         <Text style={styles.result}>{result}</Text>
-        {match.status !== 'finished' ? <Muted style={styles.center}>Match encore en cours</Muted> : null}
+        {match.status !== 'finished' ? (
+          <Muted style={styles.center}>{t('Match encore en cours')}</Muted>
+        ) : null}
       </Card>
 
-      <SectionTitle>Résumé</SectionTitle>
+      <SectionTitle>{t('Résumé')}</SectionTitle>
       <View style={styles.tiles}>
         <StatTile
-          label={match.extraTimeMs > 0 ? 'Durée prévue + prolongation' : 'Durée prévue'}
+          label={match.extraTimeMs > 0 ? t('Durée prévue + prolongation') : t('Durée prévue')}
           value={
             match.extraTimeMs > 0
               ? `${clock.formatDuration(summary.plannedDurationMs - match.extraTimeMs)} + ${clock.formatDuration(match.extraTimeMs)}`
               : clock.formatDuration(summary.plannedDurationMs)
           }
         />
-        <StatTile label="Durée jouée" value={clock.formatDuration(summary.playedDurationMs)} />
-        <StatTile label="Buts" value={String(summary.totalGoals)} />
-        <StatTile label="Joueurs" value={String(summary.playerCount)} />
+        <StatTile label={t('Durée jouée')} value={clock.formatDuration(summary.playedDurationMs)} />
+        <StatTile label={t('Buts')} value={String(summary.totalGoals)} />
+        <StatTile label={t('Joueurs')} value={String(summary.playerCount)} />
       </View>
 
-      <SectionTitle>Classement des buteurs</SectionTitle>
+      <SectionTitle>{t('Classement des buteurs')}</SectionTitle>
       <Scoreboard rows={ranking} />
 
       {match.status === 'finished' ? (
         <AppButton
-          label="Rejouer avec ces joueurs"
+          label={t('Rejouer avec ces joueurs')}
           icon="people-outline"
           variant="secondary"
           onPress={() => {
@@ -113,34 +116,36 @@ export default function SummaryScreen() {
             router.push('/new/players');
           }}
           testID="replay-with-players"
-          accessibilityHint="Prépare un nouveau match avec les mêmes joueurs et les mêmes équipes, modifiables"
+          accessibilityHint={t(
+            'Prépare un nouveau match avec les mêmes joueurs et les mêmes équipes, modifiables',
+          )}
         />
       ) : null}
 
-      <SectionTitle>Historique des buts</SectionTitle>
+      <SectionTitle>{t('Historique des buts')}</SectionTitle>
       {timeline.length === 0 ? (
-        <Muted>Aucun but marqué.</Muted>
+        <Muted>{t('Aucun but marqué.')}</Muted>
       ) : (
         <View style={styles.table} testID="timeline">
           <View style={[styles.tr, styles.th]}>
-            <Text style={[styles.cMinute, styles.thText]}>Minute</Text>
-            <Text style={[styles.cName, styles.thText]}>Joueur</Text>
-            <Text style={[styles.cNum, styles.thText]}>Buts cumulés</Text>
-            <Text style={[styles.cScore, styles.thText]}>Score</Text>
+            <Text style={[styles.cMinute, styles.thText]}>{t('Minute')}</Text>
+            <Text style={[styles.cName, styles.thText]}>{t('Joueur')}</Text>
+            <Text style={[styles.cNum, styles.thText]}>{t('Buts cumulés')}</Text>
+            <Text style={[styles.cScore, styles.thText]}>{t('Score')}</Text>
           </View>
-          {timeline.map((t) => (
-            <View key={t.goal.id} style={styles.tr}>
-              <Text style={[styles.cMinute, styles.td, styles.minute]}>{formatMinute(t.minute)}</Text>
+          {timeline.map((row) => (
+            <View key={row.goal.id} style={styles.tr}>
+              <Text style={[styles.cMinute, styles.td, styles.minute]}>{formatMinute(row.minute)}</Text>
               <View style={[styles.cName, styles.nameCell]}>
-                <TeamDot team={t.goal.team} />
+                <TeamDot team={row.goal.team} />
                 <Text style={styles.td} numberOfLines={1}>
-                  {t.nickname}
-                  {t.ownGoal ? <Text style={styles.csc}> (csc)</Text> : null}
+                  {row.nickname}
+                  {row.ownGoal ? <Text style={styles.csc}> {t('(csc)')}</Text> : null}
                 </Text>
               </View>
-              <Text style={[styles.cNum, styles.td]}>{t.ownGoal ? '–' : t.playerTotal}</Text>
+              <Text style={[styles.cNum, styles.td]}>{row.ownGoal ? '–' : row.playerTotal}</Text>
               <Text style={[styles.cScore, styles.td]}>
-                {t.score.A}-{t.score.B}
+                {row.score.A}-{row.score.B}
               </Text>
             </View>
           ))}

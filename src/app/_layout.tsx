@@ -9,7 +9,9 @@ import { getThemePreference, setThemePreference } from '@/data/settingsRepositor
 import { DraftProvider } from '@/features/newMatch/DraftContext';
 import { PreferencesProvider } from '@/features/settings/PreferencesContext';
 import { DbProvider } from '@/hooks/DbContext';
+import { LanguageProvider } from '@/i18n/LanguageContext';
 import { ThemeProvider, useTheme } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 export default function RootLayout() {
   // Ouverture de la base et migrations, une seule fois, avant le premier écran.
@@ -22,11 +24,13 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <DbProvider db={db}>
         <ThemeProvider initialPreference={initialPreference} onPreferenceChange={savePreference}>
-          <PreferencesProvider>
-            <DraftProvider>
-              <AppStack />
-            </DraftProvider>
-          </PreferencesProvider>
+          <LanguageProvider>
+            <PreferencesProvider>
+              <DraftProvider>
+                <AppStack />
+              </DraftProvider>
+            </PreferencesProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </DbProvider>
     </SafeAreaProvider>
@@ -49,15 +53,18 @@ function AppStack() {
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="new/players" options={{ title: 'Joueurs' }} />
-        <Stack.Screen name="new/duration" options={{ title: 'Durée du match' }} />
-        <Stack.Screen name="match/[id]/index" options={{ title: 'Match en cours', gestureEnabled: false }} />
-        <Stack.Screen name="match/[id]/summary" options={{ title: 'Statistiques du match' }} />
-        <Stack.Screen name="match/[id]/share" options={{ title: 'Partager le match' }} />
-        <Stack.Screen name="history" options={{ title: 'Matchs précédents' }} />
-        <Stack.Screen name="stats" options={{ title: 'Statistiques générales' }} />
-        <Stack.Screen name="player/[id]" options={{ title: 'Fiche joueur' }} />
-        <Stack.Screen name="settings" options={{ title: 'Réglages' }} />
+        <Stack.Screen name="new/players" options={{ title: t('Joueurs') }} />
+        <Stack.Screen name="new/duration" options={{ title: t('Durée du match') }} />
+        <Stack.Screen
+          name="match/[id]/index"
+          options={{ title: t('Match en cours'), gestureEnabled: false }}
+        />
+        <Stack.Screen name="match/[id]/summary" options={{ title: t('Statistiques du match') }} />
+        <Stack.Screen name="match/[id]/share" options={{ title: t('Partager le match') }} />
+        <Stack.Screen name="history" options={{ title: t('Matchs précédents') }} />
+        <Stack.Screen name="stats" options={{ title: t('Statistiques générales') }} />
+        <Stack.Screen name="player/[id]" options={{ title: t('Fiche joueur') }} />
+        <Stack.Screen name="settings" options={{ title: t('Réglages') }} />
       </Stack>
     </>
   );

@@ -12,6 +12,7 @@ import {
 } from '@/domain/matchEndAlert';
 import type { SoundPreferences } from '@/domain/sounds';
 import type { MatchDetails } from '@/domain/types';
+import { getLanguage, t, type Language } from '@/i18n/i18n';
 
 /**
  * Programmation de la notification de fin de match auprès du système.
@@ -19,9 +20,12 @@ import type { MatchDetails } from '@/domain/types';
  */
 
 let prepared: Promise<void> | null = null;
+let preparedLanguage: Language | null = null;
 
-/** Comportement au premier plan et canaux Android. Idempotent. */
+/** Comportement au premier plan et canaux Android. Idempotent ; refait si la langue change (nom des canaux). */
 export function prepareMatchEndAlerts(): Promise<void> {
+  if (preparedLanguage !== getLanguage()) prepared = null;
+  preparedLanguage = getLanguage();
   prepared ??= (async () => {
     Notifications.setNotificationHandler({
       // Application à l'écran : c'est elle qui joue le sifflet. La notification serait un doublon.
@@ -34,8 +38,8 @@ export function prepareMatchEndAlerts(): Promise<void> {
     await Promise.all(
       Object.values(MATCH_END_CHANNELS).map((channel) =>
         Notifications.setNotificationChannelAsync(channel.id, {
-          name: channel.name,
-          description: 'Prévient quand le chrono atteint zéro, même écran éteint.',
+          name: t(channel.name),
+          description: t('Prévient quand le chrono atteint zéro, même écran éteint.'),
           importance: AndroidImportance.HIGH,
           sound: channel.sound ? FINAL_WHISTLE_FILE : null,
           enableVibrate: channel.vibration,

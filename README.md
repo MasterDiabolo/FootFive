@@ -29,7 +29,7 @@ les données restent sur le téléphone, dans une base SQLite.
 | Historique | Date, score, participants, durée, buts ; ouverture des statistiques ; suppression confirmée. |
 | Statistiques générales | Matchs, buts, moyenne par match, **meilleur buteur** (ou meilleurs, à égalité). Deux classements : **buteurs** (buts, moyenne par match) et **classement général** (victoire 3 points, nul 1, défaite 0, avec victoires-nuls-défaites et taux de victoire). Toucher un joueur ouvre sa fiche. |
 | Fiche joueur | Rang dans les deux classements, matchs joués, buts, buts par match, taux de victoire, victoires · nuls · défaites, points, record de buts sur un match, buts contre son camp, forme des 5 derniers matchs (V / N / D) et liste de ses matchs (toucher un match ouvre son récapitulatif). |
-| Réglages | Apparence : **Sombre** (par défaut), **Clair** (plus lisible en plein soleil) ou **Automatique** (suit le mode clair / sombre du téléphone, y compris quand il change en cours d'utilisation). Son du but : 6 sons au choix (on l'écoute en le touchant), **Aléatoire** (un son différent à chaque but) ou **Aucun son**. Sifflet de fin de match et vibrations activables. Écran pendant le match : garder l'écran allumé (oui par défaut) et baisser la luminosité après 30 s, 1 min (par défaut), 2 min sans toucher l'écran, ou jamais. État des autorisations nécessaires à l'alerte écran éteint, avec un bouton pour les donner. Tout est conservé dans la base. |
+| Réglages | Apparence : **Sombre** (par défaut), **Clair** (plus lisible en plein soleil) ou **Automatique** (suit le mode clair / sombre du téléphone, y compris quand il change en cours d'utilisation). Son du but : 6 sons au choix (on l'écoute en le touchant), **Aléatoire** (un son différent à chaque but) ou **Aucun son**. Sifflet de fin de match et vibrations activables. Écran pendant le match : garder l'écran allumé (oui par défaut) et baisser la luminosité après 30 s, 1 min (par défaut), 2 min sans toucher l'écran, ou jamais. État des autorisations nécessaires à l'alerte écran éteint, avec un bouton pour les donner. **Langue** : Français (par défaut) ou English, appliquée tout de suite. Tout est conservé dans la base. |
 | Sauvegarde | Réglages → Sauvegarde : **enregistrer** un fichier JSON dans un dossier du téléphone (Documents…), l'**envoyer** (Drive, e-mail, messagerie) ou **restaurer** un fichier. La restauration ajoute seulement les matchs absents : rien n'est supprimé ni modifié, un joueur de même surnom est rattaché au joueur existant, restaurer deux fois ne change rien. Le match en cours et les réglages ne sont pas sauvegardés. |
 
 Règles de comptage :
@@ -83,7 +83,7 @@ Puis :
 ## Tests
 
 ```bash
-pnpm test        # 195 tests : logique, base SQLite, parcours à l'écran
+pnpm test        # 202 tests : logique, base SQLite, parcours à l'écran
 pnpm typecheck   # vérification TypeScript
 pnpm lint        # ESLint (règles Expo + React Compiler)
 ```
@@ -92,7 +92,7 @@ Les tests sont répartis en deux groupes :
 
 - `__tests__/logic` : chronomètre, minutes, durée, surnoms, équipes, classement, texte de
   partage, choix du thème, contrastes des deux palettes (normes WCAG), choix du son (aléatoire
-  sans répétition), fichiers de son, programmation de l'alerte de fin, et toutes les requêtes
+  sans répétition), traductions (aucun texte oublié en anglais), fichiers de son, programmation de l'alerte de fin, et toutes les requêtes
   SQL exécutées sur un **vrai moteur SQLite** (better-sqlite3) avec le même schéma que
   l'application.
 - `__tests__/ui` : parcours complets rendus avec Expo Router et un temps simulé : création
@@ -105,13 +105,14 @@ Les tests sont répartis en deux groupes :
 
 ### Option 1 : en local (sans compte)
 
-Prérequis : SDK Android (`ANDROID_HOME`) et un JDK 17 ou plus récent (`JAVA_HOME`). Le JDK
-fourni avec Android Studio ou IntelliJ convient. Exemple pour un SDK installé dans
-`~/Android/Sdk` et le JDK d'IntelliJ (adapte le chemin du JDK à ta version) :
+Prérequis : SDK Android (`ANDROID_HOME`) et un JDK **complet**, 17 ou plus récent (`JAVA_HOME`).
+Le Java fourni avec IntelliJ ne suffit pas : il lui manque l'outil `jlink`, et la compilation
+s'arrête sur « jlink executable … does not exist ». Exemple avec un JDK téléchargé par IntelliJ
+dans `~/.jdks` (adapte le chemin à ta version) :
 
 ```bash
 export ANDROID_HOME=$HOME/Android/Sdk
-export JAVA_HOME=/opt/idea-IU-262.8665.337/jbr
+export JAVA_HOME=$HOME/.jdks/openjdk-26.0.2
 export PATH=$PATH:$ANDROID_HOME/platform-tools
 ```
 
@@ -190,7 +191,7 @@ src/
     history.tsx             Matchs précédents
     stats.tsx               Statistiques générales (buteurs, classement général)
     player/[id].tsx         Fiche joueur
-    settings.tsx            Réglages (apparence, sons, vibrations, écran)
+    settings.tsx            Réglages (apparence, sons, vibrations, écran, langue, sauvegarde)
   domain/                   Logique métier pure (aucune dépendance à React ou SQLite)
     clock.ts                Chronomètre par horodatages, formatage MM:SS
     minute.ts               Minute de jeu
@@ -215,7 +216,7 @@ src/
     goalRepository.ts       Buts : capture de l'instant, ajout, correction, suppression
     statsRepository.ts      Statistiques cumulées, fiche joueur
     backupRepository.ts     Sauvegarde : export JSON, vérification du fichier, restauration
-    settingsRepository.ts   Réglages (clé / valeur) : thème, sons, vibrations, écran
+    settingsRepository.ts   Réglages (clé / valeur) : thème, sons, vibrations, écran, langue
   features/                 Composants et hooks propres à un écran
     newMatch/               Brouillon du match (joueurs, équipes, durée)
     liveMatch/              useLiveMatch, saisie du but, tableau, liste des buts
@@ -226,6 +227,8 @@ src/
     share/                  Carte du match et partage en image (react-native-view-shot,
                             expo-sharing)
     settings/               Réglages partagés par l'application, lignes de l'écran Réglages
+  i18n/                     Langues : `t('texte français')`, version anglaise dans en.ts,
+                            fournisseur de langue (LanguageContext.tsx)
   hooks/                    Accès à la base, horloge d'affichage, retour au premier plan
   ui/                       Composants réutilisables, palettes sombre et claire (theme.ts),
                             fournisseur de thème (ThemeContext.tsx)
@@ -333,6 +336,10 @@ minuteur est programmé pour l'instant précis de la fin.
   automatisés. Aucun appareil iOS n'était disponible.
 - **Pas de modification des joueurs ou des équipes une fois le match lancé**, et pas de
   correction des buts après la fin du match (seulement pendant).
-- **Pas de sauvegarde externe** : désinstaller l'application efface ses données.
+- **Pas de sauvegarde automatique** : désinstaller l'application efface ses données. Pense à
+  enregistrer une sauvegarde avant (Réglages → Sauvegarde).
+- **Langue** : les noms d'équipes déjà enregistrés (« Équipe A ») ne sont pas traduits, ce sont des
+  données. Les fenêtres du système (autorisations, partage) suivent la langue du téléphone. Changer
+  de langue pendant la préparation d'un match vide la liste des joueurs en cours de saisie.
 - **Écran de lancement toujours sombre** : il s'affiche avant que l'application puisse lire le
   réglage enregistré, donc il garde le fond sombre même en mode clair, le temps du chargement.

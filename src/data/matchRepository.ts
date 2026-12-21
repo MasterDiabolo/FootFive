@@ -10,6 +10,7 @@ import type {
   MatchStatus,
   TeamSide,
 } from '@/domain/types';
+import { t } from '@/i18n/i18n';
 
 import type { Db } from './db';
 import { newId } from './ids';
@@ -97,12 +98,12 @@ export class MatchError extends Error {}
 
 /** Crée le match, ses participants, et démarre le chrono, en une seule transaction. */
 export function createMatch(db: Db, input: NewMatchInput, now: number): Match {
-  if (input.players.length < 2) throw new MatchError('Il faut au moins deux joueurs.');
+  if (input.players.length < 2) throw new MatchError(t('Il faut au moins deux joueurs.'));
   if (!input.players.some((p) => p.team === 'A') || !input.players.some((p) => p.team === 'B')) {
-    throw new MatchError('Chaque équipe doit compter au moins un joueur.');
+    throw new MatchError(t('Chaque équipe doit compter au moins un joueur.'));
   }
   if (!Number.isInteger(input.durationMinutes) || input.durationMinutes <= 0) {
-    throw new MatchError('Durée invalide.');
+    throw new MatchError(t('Durée invalide.'));
   }
   return db.transaction(() => {
     const id = newId();
@@ -125,7 +126,8 @@ export function createMatch(db: Db, input: NewMatchInput, now: number): Match {
     const seen = new Set<string>();
     input.players.forEach((p, position) => {
       const player = findOrCreatePlayer(db, p.nickname, now);
-      if (seen.has(player.id)) throw new MatchError(`Le joueur « ${player.nickname} » est en double.`);
+      if (seen.has(player.id))
+        throw new MatchError(t('Le joueur « {name} » est en double.', { name: player.nickname }));
       seen.add(player.id);
       db.run(
         `INSERT INTO match_players (match_id, player_id, nickname_at_match, team, position)
@@ -301,10 +303,10 @@ export const initialDurationMinutes = (match: Match) =>
  */
 export function createRematch(db: Db, matchId: string, now: number): Match {
   const details = getMatchDetails(db, matchId);
-  if (!details) throw new MatchError('Match introuvable.');
-  if (details.match.status !== 'finished') throw new MatchError('Ce match n’est pas terminé.');
+  if (!details) throw new MatchError(t('Match introuvable.'));
+  if (details.match.status !== 'finished') throw new MatchError(t('Ce match n’est pas terminé.'));
   const active = getActiveMatch(db);
-  if (active) throw new MatchError('Un match est déjà en cours.');
+  if (active) throw new MatchError(t('Un match est déjà en cours.'));
   const current = new Map(
     db
       .all<{ id: string; nickname: string }>('SELECT id, nickname FROM players')
@@ -335,15 +337,15 @@ export const EXTRA_TIME_CHOICES = [2, 5, 10] as const;
  */
 export function extendMatch(db: Db, matchId: string, minutes: number, now: number): Match {
   const match = requireMatch(db, matchId);
-  if (match.status !== 'finished') throw new MatchError('Ce match n’est pas terminé.');
+  if (match.status !== 'finished') throw new MatchError(t('Ce match n’est pas terminé.'));
   if (match.endReason !== 'timer')
-    throw new MatchError('Seul un match allé au bout du temps peut être prolongé.');
-  if (!Number.isInteger(minutes) || minutes <= 0 || minutes > 60) throw new MatchError('Durée invalide.');
-  if (getActiveMatch(db)) throw new MatchError('Un match est déjà en cours.');
+    throw new MatchError(t('Seul un match allé au bout du temps peut être prolongé.'));
+  if (!Number.isInteger(minutes) || minutes <= 0 || minutes > 60) throw new MatchError(t('Durée invalide.'));
+  if (getActiveMatch(db)) throw new MatchError(t('Un match est déjà en cours.'));
   const newer = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM matches WHERE started_at > ?', [
     match.startedAt,
   ]);
-  if ((newer?.n ?? 0) > 0) throw new MatchError('Seul le dernier match peut être prolongé.');
+  if ((newer?.n ?? 0) > 0) throw new MatchError(t('Seul le dernier match peut être prolongé.'));
   const played = match.playedDurationMs ?? match.elapsedBeforePauseMs;
   const extra = minutes * 60_000;
   db.run(
@@ -363,6 +365,6 @@ export function deleteMatch(db: Db, id: string): void {
 
 function requireMatch(db: Db, id: string): Match {
   const match = getMatch(db, id);
-  if (!match) throw new MatchError('Match introuvable.');
+  if (!match) throw new MatchError(t('Match introuvable.'));
   return match;
 }

@@ -15,6 +15,7 @@ import { Logo } from '@/ui/Logo';
 import { Screen } from '@/ui/Screen';
 import { radius, spacing } from '@/ui/theme';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 export default function HomeScreen() {
   const styles = useStyles();
@@ -41,10 +42,11 @@ export default function HomeScreen() {
       return;
     }
     confirm({
-      title: 'Un match est déjà en cours',
-      message:
+      title: t('Un match est déjà en cours'),
+      message: t(
         'Pour en créer un nouveau, le match en cours sera terminé maintenant. Ses buts sont conservés.',
-      confirmLabel: 'Terminer et continuer',
+      ),
+      confirmLabel: t('Terminer et continuer'),
       destructive: true,
       onConfirm: () => {
         finishMatchManually(db, active.id, Date.now());
@@ -60,7 +62,7 @@ export default function HomeScreen() {
       <View style={styles.topBar}>
         <IconButton
           icon="settings-outline"
-          label="Réglages"
+          label={t('Réglages')}
           onPress={() => router.push('/settings')}
           testID="open-settings"
         />
@@ -75,20 +77,20 @@ export default function HomeScreen() {
 
       <View style={styles.actions}>
         <AppButton
-          label="NOUVEAU MATCH"
+          label={t('NOUVEAU MATCH')}
           icon="add-circle"
           size="lg"
           onPress={startNewMatch}
           testID="new-match"
         />
         <AppButton
-          label="Matchs précédents"
+          label={t('Matchs précédents')}
           icon="time-outline"
           variant="secondary"
           onPress={() => router.push('/history')}
         />
         <AppButton
-          label="Statistiques générales"
+          label={t('Statistiques générales')}
           icon="podium-outline"
           variant="secondary"
           onPress={() => router.push('/stats')}
@@ -107,15 +109,17 @@ function ResumeBanner({ match, now, onPress }: { match: Match; now: number; onPr
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Reprendre le match en cours"
+      accessibilityLabel={t('Reprendre le match en cours')}
       style={({ pressed }) => [styles.banner, pressed && { opacity: 0.85 }]}
       testID="resume-match"
     >
       <Ionicons name={paused ? 'pause-circle' : 'play-circle'} size={36} color={colors.onPrimary} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.bannerTitle}>Reprendre le match en cours</Text>
+        <Text style={styles.bannerTitle}>{t('Reprendre le match en cours')}</Text>
         <Text style={styles.bannerText}>
-          {paused ? 'En pause' : 'En cours'} · {clock.formatRemaining(remaining)} restantes
+          {t(paused ? 'En pause · {time} restantes' : 'En cours · {time} restantes', {
+            time: clock.formatRemaining(remaining),
+          })}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={24} color={colors.onPrimary} />

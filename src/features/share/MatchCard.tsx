@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { ShareCardData, ShareCardTeam } from '@/domain/shareCard';
 import type { ViewHandle } from '@/features/share/shareImage';
 import { font, palettes, radius, spacing } from '@/ui/theme';
+import { t } from '@/i18n/i18n';
 
 /**
  * Carte du match à partager en image. Toujours aux couleurs sombres de l'application, quel que
@@ -43,7 +44,7 @@ export function MatchCard({ data, ref }: { data: ShareCardData; ref?: Ref<ViewHa
 
       {data.topScorer ? (
         <View style={styles.topScorer} testID="match-card-top-scorer">
-          <Text style={styles.topScorerLabel}>MEILLEUR BUTEUR</Text>
+          <Text style={styles.topScorerLabel}>{t('MEILLEUR BUTEUR')}</Text>
           <Text style={styles.topScorerName}>{data.topScorer}</Text>
         </View>
       ) : null}
@@ -73,7 +74,7 @@ function TeamScore({ team }: { team: ShareCardTeam }) {
       <Text
         style={[styles.winner, !team.winner && styles.hidden]}
         importantForAccessibility={team.winner ? 'auto' : 'no-hide-descendants'}
-        accessibilityLabel={team.winner ? 'Vainqueur' : undefined}
+        accessibilityLabel={team.winner ? t('Vainqueur') : undefined}
       >
         🏆
       </Text>

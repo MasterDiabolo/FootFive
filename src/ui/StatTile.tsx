@@ -1,12 +1,13 @@
 import { Text, View } from 'react-native';
 
 import { font, radius, spacing } from './theme';
+import { t } from '@/i18n/i18n';
 import { createThemedStyles } from './ThemeContext';
 
 export function StatTile({ label, value }: { label: string; value: string }) {
   const styles = useStyles();
   return (
-    <View style={styles.tile} accessible accessibilityLabel={`${label} : ${value}`}>
+    <View style={styles.tile} accessible accessibilityLabel={`${label}${t(' : ')}${value}`}>
       <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>

@@ -7,6 +7,7 @@ import {
   formatAverage,
   formatPercent,
   joinNames,
+  ordinal,
   topScorers,
   type Career,
   type Ranked,
@@ -20,6 +21,7 @@ import { StatTile } from '@/ui/StatTile';
 import { Muted } from '@/ui/Text';
 import { font, radius, spacing } from '@/ui/theme';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
+import { msg, t } from '@/i18n/i18n';
 
 type Tab = 'scorers' | 'general';
 
@@ -32,15 +34,15 @@ interface Column {
 
 const COLUMNS: Record<Tab, Column[]> = {
   scorers: [
-    { label: 'MJ', value: (c) => String(c.matches) },
-    { label: 'Moy.', value: (c) => formatAverage(c.goalsPerMatch) },
-    { label: 'Buts', value: (c) => String(c.goals), strong: true },
+    { label: msg('MJ'), value: (c) => String(c.matches) },
+    { label: msg('Moy.'), value: (c) => formatAverage(c.goalsPerMatch) },
+    { label: msg('Buts'), value: (c) => String(c.goals), strong: true },
   ],
   general: [
-    { label: 'MJ', value: (c) => String(c.matches), width: 36 },
-    { label: 'V-N-D', value: (c) => `${c.wins}-${c.draws}-${c.losses}`, width: 64 },
-    { label: '% V', value: (c) => formatPercent(c.winRate), width: 52 },
-    { label: 'Pts', value: (c) => String(c.points), strong: true, width: 40 },
+    { label: msg('MJ'), value: (c) => String(c.matches), width: 36 },
+    { label: msg('V-N-D'), value: (c) => `${c.wins}-${c.draws}-${c.losses}`, width: 64 },
+    { label: msg('% V'), value: (c) => formatPercent(c.winRate), width: 52 },
+    { label: msg('Pts'), value: (c) => String(c.points), strong: true, width: 40 },
   ],
 };
 
@@ -57,8 +59,8 @@ export default function StatsScreen() {
       <Screen>
         <EmptyState
           icon="podium-outline"
-          title="Pas encore de statistiques"
-          message="Termine un premier match pour voir les classements."
+          title={t('Pas encore de statistiques')}
+          message={t('Termine un premier match pour voir les classements.')}
         />
       </Screen>
     );
@@ -70,27 +72,32 @@ export default function StatsScreen() {
   return (
     <Screen>
       <View style={styles.tiles}>
-        <StatTile label="Matchs joués" value={String(stats.matchCount)} />
-        <StatTile label="Buts marqués" value={String(stats.goalCount)} />
-        <StatTile label="Buts par match" value={formatAverage(stats.averageGoals)} />
-        <StatTile label="Joueurs" value={String(stats.careers.length)} />
+        <StatTile label={t('Matchs joués')} value={String(stats.matchCount)} />
+        <StatTile label={t('Buts marqués')} value={String(stats.goalCount)} />
+        <StatTile label={t('Buts par match')} value={formatAverage(stats.averageGoals)} />
+        <StatTile label={t('Joueurs')} value={String(stats.careers.length)} />
       </View>
 
       {best.length > 0 ? (
         <View
           style={styles.best}
           accessible
-          accessibilityLabel={`${best.length > 1 ? 'Meilleurs buteurs' : 'Meilleur buteur'} : ${joinNames(best.map((c) => c.nickname))}, ${goalsLabel(best[0].goals)}`}
+          accessibilityLabel={t(
+            best.length > 1 ? 'Meilleurs buteurs : {names}, {goals}' : 'Meilleur buteur : {names}, {goals}',
+            { names: joinNames(best.map((c) => c.nickname)), goals: goalsLabel(best[0].goals) },
+          )}
           testID="best-scorer"
         >
           <Text style={styles.bestIcon}>🏆</Text>
           <View style={styles.flex}>
-            <Text style={styles.bestLabel}>{best.length > 1 ? 'Meilleurs buteurs' : 'Meilleur buteur'}</Text>
+            <Text style={styles.bestLabel}>
+              {best.length > 1 ? t('Meilleurs buteurs') : t('Meilleur buteur')}
+            </Text>
             <Text style={styles.bestName}>{joinNames(best.map((c) => c.nickname))}</Text>
             <Muted>
               {goalsLabel(best[0].goals)}
               {best.length === 1
-                ? ` · ${formatAverage(best[0].goalsPerMatch)} par match · ${formatPercent(best[0].winRate)} de victoires`
+                ? ` · ${t('{average} par match · {percent} de victoires', { average: formatAverage(best[0].goalsPerMatch), percent: formatPercent(best[0].winRate) })}`
                 : ''}
             </Muted>
           </View>
@@ -99,13 +106,13 @@ export default function StatsScreen() {
 
       <View style={styles.tabs} accessibilityRole="tablist">
         <TabButton
-          label="Buteurs"
+          label={t('Buteurs')}
           active={tab === 'scorers'}
           onPress={() => setTab('scorers')}
           id="scorers"
         />
         <TabButton
-          label="Classement général"
+          label={t('Classement général')}
           active={tab === 'general'}
           onPress={() => setTab('general')}
           id="general"
@@ -113,12 +120,14 @@ export default function StatsScreen() {
       </View>
       <Muted>
         {tab === 'scorers'
-          ? 'Buts marqués pour son équipe (les buts contre son camp ne comptent pas). Moy. : buts par match.'
-          : 'Victoire 3 points, nul 1, défaite 0. À égalité : taux de victoire, puis buts.'}
+          ? t(
+              'Buts marqués pour son équipe (les buts contre son camp ne comptent pas). Moy. : buts par match.',
+            )
+          : t('Victoire 3 points, nul 1, défaite 0. À égalité : taux de victoire, puis buts.')}
       </Muted>
 
       <RankingTable rows={rows} columns={COLUMNS[tab]} testID={`ranking-${tab}`} />
-      <Muted>Touche un joueur pour ouvrir sa fiche.</Muted>
+      <Muted>{t('Touche un joueur pour ouvrir sa fiche.')}</Muted>
     </Screen>
   );
 }
@@ -165,10 +174,11 @@ function RankingTable({
     <View style={styles.table} testID={testID}>
       <View style={[styles.tr, styles.th]}>
         <Text style={[styles.cRank, styles.thText]}>#</Text>
-        <Text style={[styles.cName, styles.thText]}>Joueur</Text>
+        <Text style={[styles.cName, styles.thText]}>{t('Joueur')}</Text>
         {columns.map((col) => (
           <Text key={col.label} style={[styles.cNum, col.width ? { width: col.width } : null, styles.thText]}>
-            {col.label}
+            {' '}
+            {t(col.label)}
           </Text>
         ))}
         <View style={styles.chevron} />
@@ -179,7 +189,11 @@ function RankingTable({
           onPress={() => router.push(`/player/${item.playerId}`)}
           style={({ pressed }) => [styles.tr, pressed && { backgroundColor: colors.surfaceRaised }]}
           accessibilityRole="button"
-          accessibilityLabel={`${rank}e, ${item.nickname}, ${columns.map((c) => `${c.label} ${c.value(item)}`).join(', ')}. Ouvrir la fiche.`}
+          accessibilityLabel={t('{rank}, {name}, {details}. Ouvrir la fiche.', {
+            rank: ordinal(rank),
+            name: item.nickname,
+            details: columns.map((c) => `${t(c.label)} ${c.value(item)}`).join(', '),
+          })}
           testID={`${testID}-${item.nickname}`}
         >
           <Text style={[styles.cRank, styles.td, styles.muted]}>

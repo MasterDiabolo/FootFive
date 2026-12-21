@@ -1,4 +1,5 @@
 import { Alert } from 'react-native';
+import { t } from '@/i18n/i18n';
 
 /** Boîte de confirmation native (Android et iOS). */
 export function confirm(options: {
@@ -10,7 +11,7 @@ export function confirm(options: {
   onConfirm: () => void;
 }) {
   Alert.alert(options.title, options.message, [
-    { text: options.cancelLabel ?? 'Annuler', style: 'cancel' },
+    { text: options.cancelLabel ?? t('Annuler'), style: 'cancel' },
     {
       text: options.confirmLabel,
       style: options.destructive ? 'destructive' : 'default',
@@ -20,6 +21,6 @@ export function confirm(options: {
 }
 
 export function showError(error: unknown) {
-  const message = error instanceof Error ? error.message : 'Une erreur est survenue.';
-  Alert.alert('Oups', message);
+  const message = error instanceof Error ? error.message : t('Une erreur est survenue.');
+  Alert.alert(t('Oups'), message);
 }

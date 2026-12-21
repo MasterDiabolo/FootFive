@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatDuration } from '@/domain/clock';
 import { formatMatchDate } from '@/domain/shareText';
-import { goalsLabel } from '@/domain/stats';
+import { goalsLabel, playersLabel } from '@/domain/stats';
 import { deleteMatch, listFinishedMatches, type MatchListItem } from '@/data/matchRepository';
 import { useDb } from '@/hooks/DbContext';
 import { confirm } from '@/ui/confirm';
@@ -14,6 +14,7 @@ import { EmptyState } from '@/ui/EmptyState';
 import { IconButton } from '@/ui/IconButton';
 import { font, radius, spacing } from '@/ui/theme';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 export default function HistoryScreen() {
   const styles = useStyles();
@@ -25,9 +26,12 @@ export default function HistoryScreen() {
 
   const onDelete = (item: MatchListItem) =>
     confirm({
-      title: 'Supprimer ce match ?',
-      message: `${formatMatchDate(item.startedAt)}\nLe match et ses ${goalsLabel(item.goalCount)} seront définitivement supprimés.`,
-      confirmLabel: 'Supprimer',
+      title: t('Supprimer ce match ?'),
+      message: t('{date}\nLe match et ses {goals} seront définitivement supprimés.', {
+        date: formatMatchDate(item.startedAt),
+        goals: goalsLabel(item.goalCount),
+      }),
+      confirmLabel: t('Supprimer'),
       destructive: true,
       onConfirm: () => {
         deleteMatch(db, item.id);
@@ -44,15 +48,21 @@ export default function HistoryScreen() {
         ListEmptyComponent={
           <EmptyState
             icon="football-outline"
-            title="Aucun match terminé"
-            message="Les matchs apparaîtront ici à la fin de chaque rencontre."
+            title={t('Aucun match terminé')}
+            message={t('Les matchs apparaîtront ici à la fin de chaque rencontre.')}
           />
         }
         renderItem={({ item }) => (
           <Pressable
             onPress={() => router.push(`/match/${item.id}/summary`)}
             accessibilityRole="button"
-            accessibilityLabel={`Match du ${formatMatchDate(item.startedAt)}, ${item.teamAName} ${item.scoreA}, ${item.teamBName} ${item.scoreB}`}
+            accessibilityLabel={t('Match du {date}, {teamA} {scoreA}, {teamB} {scoreB}', {
+              date: formatMatchDate(item.startedAt),
+              teamA: item.teamAName,
+              scoreA: item.scoreA,
+              teamB: item.teamBName,
+              scoreB: item.scoreB,
+            })}
             style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.surfaceRaised }]}
             testID={`history-item-${item.id}`}
           >
@@ -63,14 +73,14 @@ export default function HistoryScreen() {
                 <Text style={{ color: colors.teams.B }}>{item.teamBName}</Text>
               </Text>
               <View style={styles.meta}>
-                <Meta icon="people-outline" text={`${item.playerCount} joueurs`} />
+                <Meta icon="people-outline" text={playersLabel(item.playerCount)} />
                 <Meta icon="timer-outline" text={formatDuration(item.playedDurationMs)} />
                 <Meta icon="football-outline" text={goalsLabel(item.goalCount)} />
               </View>
             </View>
             <IconButton
               icon="trash-outline"
-              label="Supprimer ce match"
+              label={t('Supprimer ce match')}
               color={colors.danger}
               onPress={() => onDelete(item)}
             />

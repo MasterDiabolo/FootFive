@@ -1,11 +1,13 @@
+import { msg, t } from '@/i18n/i18n';
+
 /** Sons proposés pour un but. Les fichiers correspondants sont dans assets/sounds/. */
 export const GOAL_SOUNDS = [
-  { id: 'horn', label: 'Corne de supporter' },
-  { id: 'whistle', label: 'Sifflet' },
-  { id: 'fanfare', label: 'Fanfare' },
-  { id: 'bell', label: 'Cloche' },
-  { id: 'buzzer', label: 'Buzzer' },
-  { id: 'arcade', label: 'Arcade' },
+  { id: 'horn', label: msg('Corne de supporter') },
+  { id: 'whistle', label: msg('Sifflet') },
+  { id: 'fanfare', label: msg('Fanfare') },
+  { id: 'bell', label: msg('Cloche') },
+  { id: 'buzzer', label: msg('Buzzer') },
+  { id: 'arcade', label: msg('Arcade') },
 ] as const;
 
 export type GoalSoundId = (typeof GOAL_SOUNDS)[number]['id'];
@@ -61,7 +63,7 @@ export function pickGoalSound(
 }
 
 export function goalSoundLabel(choice: GoalSoundChoice): string {
-  if (choice === 'none') return 'Aucun son';
-  if (choice === 'random') return 'Aléatoire';
-  return GOAL_SOUNDS.find((s) => s.id === choice)?.label ?? choice;
+  if (choice === 'none') return t('Aucun son');
+  if (choice === 'random') return t('Aléatoire');
+  return t(GOAL_SOUNDS.find((s) => s.id === choice)?.label ?? choice);
 }

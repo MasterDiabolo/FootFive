@@ -8,6 +8,8 @@ import {
   type SoundPreferences,
 } from '@/domain/sounds';
 
+import { parseLanguage, type Language } from '@/i18n/i18n';
+
 import type { Db } from './db';
 
 const THEME_KEY = 'theme';
@@ -28,6 +30,12 @@ export const getThemePreference = (db: Db): ThemePreference =>
 
 export const setThemePreference = (db: Db, preference: ThemePreference) =>
   setSetting(db, THEME_KEY, preference);
+
+const LANGUAGE_KEY = 'language';
+
+export const getLanguagePreference = (db: Db): Language => parseLanguage(getSetting(db, LANGUAGE_KEY));
+
+export const setLanguagePreference = (db: Db, language: Language) => setSetting(db, LANGUAGE_KEY, language);
 
 const SOUND_KEYS = { goalSound: 'goalSound', endWhistle: 'endWhistle', vibrations: 'vibrations' } as const;
 

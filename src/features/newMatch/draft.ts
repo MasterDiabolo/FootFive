@@ -3,6 +3,7 @@ import { DURATION_DEFAULT_MIN } from '@/domain/duration';
 import { validateNickname, type NicknameError } from '@/domain/nickname';
 import { DEFAULT_TEAM_NAMES, shuffleTeams, teamForNewPlayer } from '@/domain/teams';
 import { otherTeam, type TeamSide } from '@/domain/types';
+import { t } from '@/i18n/i18n';
 
 export interface DraftPlayer {
   /** Clé locale, stable pendant l'édition (le vrai identifiant est attribué au lancement). */
@@ -21,7 +22,7 @@ export interface Draft {
 
 export const emptyDraft = (): Draft => ({
   players: [],
-  teamNames: { ...DEFAULT_TEAM_NAMES },
+  teamNames: { A: t(DEFAULT_TEAM_NAMES.A), B: t(DEFAULT_TEAM_NAMES.B) },
   durationMinutes: DURATION_DEFAULT_MIN,
   halfTime: false,
 });

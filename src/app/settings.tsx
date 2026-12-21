@@ -16,26 +16,34 @@ import {
 } from '@/features/feedback/matchEndAlert';
 import { usePreferences } from '@/features/settings/PreferencesContext';
 import { RadioRow, SettingsGroup, StatusRow, SwitchRow } from '@/features/settings/SettingsRows';
+import type { Language } from '@/i18n/i18n';
+import { useLanguage } from '@/i18n/LanguageContext';
 import { useAppForeground } from '@/hooks/useAppForeground';
 import { Screen } from '@/ui/Screen';
 import { Muted, SectionTitle } from '@/ui/Text';
 import { spacing } from '@/ui/theme';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
+import { msg, t } from '@/i18n/i18n';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; description: string; icon: IconName }[] = [
   {
     value: 'dark',
-    label: 'Sombre',
-    description: 'Fond noir, idéal le soir et sous les projecteurs.',
+    label: msg('Sombre'),
+    description: msg('Fond noir, idéal le soir et sous les projecteurs.'),
     icon: 'moon',
   },
-  { value: 'light', label: 'Clair', description: 'Fond clair, plus lisible en plein soleil.', icon: 'sunny' },
+  {
+    value: 'light',
+    label: msg('Clair'),
+    description: msg('Fond clair, plus lisible en plein soleil.'),
+    icon: 'sunny',
+  },
   {
     value: 'system',
-    label: 'Automatique',
-    description: 'Suit le réglage clair / sombre du téléphone.',
+    label: msg('Automatique'),
+    description: msg('Suit le réglage clair / sombre du téléphone.'),
     icon: 'phone-portrait-outline',
   },
 ];
@@ -43,8 +51,13 @@ const THEME_OPTIONS: { value: ThemePreference; label: string; description: strin
 const GOAL_SOUND_OPTIONS: { value: GoalSoundChoice; label: string; description?: string; icon: IconName }[] =
   [
     ...GOAL_SOUNDS.map((s) => ({ value: s.id, label: s.label, icon: 'musical-note' as IconName })),
-    { value: 'random', label: 'Aléatoire', description: 'Un son différent à chaque but.', icon: 'shuffle' },
-    { value: 'none', label: 'Aucun son', icon: 'volume-mute' },
+    {
+      value: 'random',
+      label: msg('Aléatoire'),
+      description: msg('Un son différent à chaque but.'),
+      icon: 'shuffle',
+    },
+    { value: 'none', label: msg('Aucun son'), icon: 'volume-mute' },
   ];
 
 export default function SettingsScreen() {
@@ -60,14 +73,14 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <View style={styles.section}>
-        <SectionTitle>Apparence</SectionTitle>
+        <SectionTitle>{t('Apparence')}</SectionTitle>
         <SettingsGroup radio>
           {THEME_OPTIONS.map((option, i) => (
             <RadioRow
               key={option.value}
               first={i === 0}
-              label={option.label}
-              description={option.description}
+              label={t(option.label)}
+              description={option.description && t(option.description)}
               icon={option.icon}
               selected={option.value === preference}
               onPress={() => setPreference(option.value)}
@@ -75,18 +88,18 @@ export default function SettingsScreen() {
             />
           ))}
         </SettingsGroup>
-        <Muted>Le mode sombre est utilisé par défaut. Ton choix est conservé sur ce téléphone.</Muted>
+        <Muted>{t('Le mode sombre est utilisé par défaut. Ton choix est conservé sur ce téléphone.')}</Muted>
       </View>
 
       <View style={styles.section}>
-        <SectionTitle>Son du but</SectionTitle>
+        <SectionTitle>{t('Son du but')}</SectionTitle>
         <SettingsGroup radio>
           {GOAL_SOUND_OPTIONS.map((option, i) => (
             <RadioRow
               key={option.value}
               first={i === 0}
-              label={option.label}
-              description={option.description}
+              label={t(option.label)}
+              description={option.description && t(option.description)}
               icon={option.icon}
               selected={option.value === sounds.goalSound}
               onPress={() => chooseGoalSound(option.value)}
@@ -94,24 +107,24 @@ export default function SettingsScreen() {
             />
           ))}
         </SettingsGroup>
-        <Muted>Touche un son pour l’écouter. Le volume suit le volume multimédia du téléphone.</Muted>
+        <Muted>{t('Touche un son pour l’écouter. Le volume suit le volume multimédia du téléphone.')}</Muted>
       </View>
 
       <View style={styles.section}>
-        <SectionTitle>Fin de match et vibrations</SectionTitle>
+        <SectionTitle>{t('Fin de match et vibrations')}</SectionTitle>
         <SettingsGroup>
           <SwitchRow
             first
-            label="Sifflet de fin de match"
-            description="Joué quand le chrono atteint zéro, même écran éteint."
+            label={t('Sifflet de fin de match')}
+            description={t('Joué quand le chrono atteint zéro, même écran éteint.')}
             icon="megaphone"
             value={sounds.endWhistle}
             onChange={(endWhistle) => updateSounds({ endWhistle })}
             testID="end-whistle"
           />
           <SwitchRow
-            label="Vibrations"
-            description="À chaque but et à la fin du match."
+            label={t('Vibrations')}
+            description={t('À chaque but et à la fin du match.')}
             icon="phone-portrait"
             value={sounds.vibrations}
             onChange={(vibrations) => updateSounds({ vibrations })}
@@ -122,12 +135,12 @@ export default function SettingsScreen() {
       </View>
 
       <View style={styles.section}>
-        <SectionTitle>Écran pendant le match</SectionTitle>
+        <SectionTitle>{t('Écran pendant le match')}</SectionTitle>
         <SettingsGroup>
           <SwitchRow
             first
-            label="Garder l’écran allumé"
-            description="L’écran ne se met pas en veille tant que le match n’est pas terminé."
+            label={t('Garder l’écran allumé')}
+            description={t('L’écran ne se met pas en veille tant que le match n’est pas terminé.')}
             icon="sunny"
             value={screen.keepAwake}
             onChange={(keepAwake) => updateScreen({ keepAwake })}
@@ -136,7 +149,7 @@ export default function SettingsScreen() {
         </SettingsGroup>
         {screen.keepAwake ? (
           <>
-            <Muted>Baisser la luminosité pour économiser la batterie :</Muted>
+            <Muted>{t('Baisser la luminosité pour économiser la batterie :')}</Muted>
             <SettingsGroup radio>
               {DIM_DELAYS.map((delay, i) => (
                 <RadioRow
@@ -151,17 +164,48 @@ export default function SettingsScreen() {
               ))}
             </SettingsGroup>
             <Muted>
-              La luminosité passe au minimum, puis revient dès que tu touches l’écran. Ce toucher compte
-              normalement : un appui sur BUT enregistre bien le but.
+              {t(
+                'La luminosité passe au minimum, puis revient dès que tu touches l’écran. Ce toucher compte normalement : un appui sur BUT enregistre bien le but.',
+              )}
             </Muted>
           </>
         ) : (
-          <Muted>L’écran s’éteindra selon le réglage de veille du téléphone.</Muted>
+          <Muted>{t('L’écran s’éteindra selon le réglage de veille du téléphone.')}</Muted>
         )}
       </View>
 
+      <LanguageSection />
+
       <BackupSection />
     </Screen>
+  );
+}
+
+const LANGUAGE_OPTIONS: { value: Language; label: string }[] = [
+  { value: 'fr', label: msg('Français') },
+  { value: 'en', label: msg('English') },
+];
+
+function LanguageSection() {
+  const styles = useStyles();
+  const { language, changeLanguage } = useLanguage();
+  return (
+    <View style={styles.section}>
+      <SectionTitle>{t('Langue')}</SectionTitle>
+      <SettingsGroup radio>
+        {LANGUAGE_OPTIONS.map((option, i) => (
+          <RadioRow
+            key={option.value}
+            first={i === 0}
+            label={option.label}
+            icon="language"
+            selected={option.value === language}
+            onPress={() => changeLanguage(option.value)}
+            testID={`language-${option.value}`}
+          />
+        ))}
+      </SettingsGroup>
+    </View>
   );
 }
 
@@ -187,35 +231,35 @@ function AlertStatus() {
 
   return (
     <View style={styles.status}>
-      <Muted>Pour être prévenu écran éteint, Five a besoin de :</Muted>
+      <Muted>{t('Pour être prévenu écran éteint, Five a besoin de :')}</Muted>
       <SettingsGroup>
         <StatusRow
           first
-          label="Notifications"
+          label={t('Notifications')}
           description={
             permission === 'granted'
-              ? 'Autorisées.'
+              ? t('Autorisées.')
               : permission === 'denied'
-                ? 'Refusées. À autoriser dans les réglages du téléphone.'
-                : 'Pas encore autorisées.'
+                ? t('Refusées. À autoriser dans les réglages du téléphone.')
+                : t('Pas encore autorisées.')
           }
           icon="notifications"
           ok={permission === 'granted'}
-          actionLabel={permission === 'denied' ? 'Ouvrir' : 'Autoriser'}
+          actionLabel={permission === 'denied' ? t('Ouvrir') : t('Autoriser')}
           onAction={allowNotifications}
           testID="alert-notifications"
         />
         {Platform.OS === 'android' ? (
           <StatusRow
-            label="Heure exacte"
+            label={t('Heure exacte')}
             description={
               exact
-                ? 'Autorisée : l’alerte sonne pile à la fin.'
-                : 'Sans elle, l’alerte peut arriver avec du retard. Réglage « Alarmes et rappels ».'
+                ? t('Autorisée : l’alerte sonne pile à la fin.')
+                : t('Sans elle, l’alerte peut arriver avec du retard. Réglage « Alarmes et rappels ».')
             }
             icon="alarm"
             ok={exact}
-            actionLabel="Autoriser"
+            actionLabel={t('Autoriser')}
             onAction={async () => setExact(await requestExactAlarms())}
             testID="alert-exact"
           />

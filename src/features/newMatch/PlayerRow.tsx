@@ -8,6 +8,7 @@ import { radius, spacing, touch } from '@/ui/theme';
 
 import type { DraftPlayer } from './draft';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 interface Props {
   player: DraftPlayer;
@@ -49,7 +50,10 @@ export function PlayerRow({ player, teamNames, onToggleTeam, onRename, onRemove 
         <Pressable
           onPress={onToggleTeam}
           accessibilityRole="button"
-          accessibilityLabel={`${player.nickname}, ${teamNames[player.team]}. Changer d'équipe`}
+          accessibilityLabel={t('{name}, {team}. Changer d’équipe', {
+            name: player.nickname,
+            team: teamNames[player.team],
+          })}
           style={[styles.team, { borderColor: teamColor }]}
           testID={`team-toggle-${player.nickname}`}
         >
@@ -61,8 +65,8 @@ export function PlayerRow({ player, teamNames, onToggleTeam, onRename, onRemove 
         {editing ? (
           <TextInput
             value={value}
-            onChangeText={(t) => {
-              setValue(t);
+            onChangeText={(text) => {
+              setValue(text);
               setError(null);
             }}
             onSubmitEditing={submit}
@@ -71,7 +75,7 @@ export function PlayerRow({ player, teamNames, onToggleTeam, onRename, onRemove 
             returnKeyType="done"
             style={styles.input}
             placeholderTextColor={colors.textFaint}
-            accessibilityLabel={`Modifier le surnom de ${player.nickname}`}
+            accessibilityLabel={t('Modifier le surnom de {name}', { name: player.nickname })}
             testID={`rename-input-${player.nickname}`}
           />
         ) : (
@@ -80,7 +84,7 @@ export function PlayerRow({ player, teamNames, onToggleTeam, onRename, onRemove 
             onPress={() => setEditing(true)}
             accessibilityRole="button"
             accessibilityLabel={player.nickname}
-            accessibilityHint="Touche pour modifier le surnom"
+            accessibilityHint={t('Touche pour modifier le surnom')}
           >
             <Text style={styles.name} numberOfLines={1}>
               {player.nickname}
@@ -92,23 +96,23 @@ export function PlayerRow({ player, teamNames, onToggleTeam, onRename, onRemove 
           <>
             <IconButton
               icon="checkmark"
-              label="Valider"
+              label={t('Valider')}
               color={colors.primaryText}
               onPress={submit}
               testID={`rename-ok-${player.nickname}`}
             />
-            <IconButton icon="close" label="Annuler la modification" onPress={cancel} />
+            <IconButton icon="close" label={t('Annuler la modification')} onPress={cancel} />
           </>
         ) : (
           <>
             <IconButton
               icon="create-outline"
-              label={`Modifier ${player.nickname}`}
+              label={t('Modifier {name}', { name: player.nickname })}
               onPress={() => setEditing(true)}
             />
             <IconButton
               icon="trash-outline"
-              label={`Supprimer ${player.nickname}`}
+              label={t('Supprimer {name}', { name: player.nickname })}
               color={colors.danger}
               onPress={onRemove}
               testID={`remove-${player.nickname}`}

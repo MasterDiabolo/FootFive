@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 import { createThemedStyles } from './ThemeContext';
+import { t } from '@/i18n/i18n';
 
 /** Logo de l'application : un ballon dans un terrain stylisé, et le nom FIVE. */
 export function Logo() {
@@ -13,7 +14,7 @@ export function Logo() {
         </View>
       </View>
       <Text style={styles.word}>FIVE</Text>
-      <Text style={styles.tagline}>Le chrono et les buts de ton five</Text>
+      <Text style={styles.tagline}>{t('Le chrono et les buts de ton five')}</Text>
     </View>
   );
 }

@@ -1,3 +1,5 @@
+import { t } from '@/i18n/i18n';
+
 export const NICKNAME_MAX_LENGTH = 20;
 
 /** Nettoie la saisie : espaces superflus retirés. */
@@ -39,10 +41,10 @@ export function validateNickname(
 export function nicknameErrorMessage(error: NicknameError, raw: string): string {
   switch (error) {
     case 'empty':
-      return 'Saisis un surnom.';
+      return t('Saisis un surnom.');
     case 'too_long':
-      return `${NICKNAME_MAX_LENGTH} caractères maximum.`;
+      return t('{n} caractères maximum.', { n: NICKNAME_MAX_LENGTH });
     case 'duplicate':
-      return `« ${cleanNickname(raw)} » est déjà dans la liste.`;
+      return t('« {name} » est déjà dans la liste.', { name: cleanNickname(raw) });
   }
 }

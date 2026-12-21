@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { groupAverages, playerRating, strengthGap } from '@/domain/balance';
 import { formatPercent } from '@/domain/career';
+import { playersLabel } from '@/domain/stats';
 import { NICKNAME_MAX_LENGTH, nicknameErrorMessage, nicknameKey } from '@/domain/nickname';
 import { checkTeams, TEAM_NAME_MAX_LENGTH } from '@/domain/teams';
 import type { TeamSide } from '@/domain/types';
@@ -26,6 +27,7 @@ import { Screen } from '@/ui/Screen';
 import { Muted, SectionTitle } from '@/ui/Text';
 import { radius, spacing, touch } from '@/ui/theme';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
+import { t, tp } from '@/i18n/i18n';
 
 const MAX_SUGGESTIONS = 8;
 
@@ -78,9 +80,13 @@ export default function PlayersScreen() {
   const canStart = count >= 2 && teams.ok;
   const blocker =
     count < 2
-      ? `Ajoute au moins ${2 - count} joueur${2 - count > 1 ? 's' : ''} pour commencer.`
+      ? tp(
+          2 - count,
+          'Ajoute au moins {n} joueur pour commencer.',
+          'Ajoute au moins {n} joueurs pour commencer.',
+        )
       : !teams.ok
-        ? 'Chaque équipe doit compter au moins un joueur.'
+        ? t('Chaque équipe doit compter au moins un joueur.')
         : null;
 
   const balance = () => {
@@ -101,7 +107,7 @@ export default function PlayersScreen() {
         <>
           {blocker ? <Muted style={styles.center}>{blocker}</Muted> : null}
           <AppButton
-            label="COMMENCER LE MATCH"
+            label={t('COMMENCER LE MATCH')}
             icon="arrow-forward"
             size="lg"
             disabled={!canStart}
@@ -116,16 +122,13 @@ export default function PlayersScreen() {
           <View key={side} style={[styles.teamBox, { borderColor: colors.teams[side] }]}>
             <TextInput
               value={draft.teamNames[side]}
-              onChangeText={(t) => setTeamName(side, t)}
+              onChangeText={(text) => setTeamName(side, text)}
               maxLength={TEAM_NAME_MAX_LENGTH}
               style={[styles.teamName, { color: colors.teams[side] }]}
-              accessibilityLabel={`Nom de l'équipe ${side}`}
+              accessibilityLabel={t('Nom de l’équipe {side}', { side })}
               selectTextOnFocus
             />
-            <Text style={styles.teamCount}>
-              {side === 'A' ? teams.countA : teams.countB} joueur
-              {(side === 'A' ? teams.countA : teams.countB) > 1 ? 's' : ''}
-            </Text>
+            <Text style={styles.teamCount}>{playersLabel(side === 'A' ? teams.countA : teams.countB)}</Text>
           </View>
         ))}
       </View>
@@ -135,12 +138,12 @@ export default function PlayersScreen() {
           <TextInput
             ref={inputRef}
             value={input}
-            onChangeText={(t) => {
-              setInput(t);
+            onChangeText={(text) => {
+              setInput(text);
               setError(null);
             }}
             onSubmitEditing={() => add(input)}
-            placeholder="Surnom du joueur"
+            placeholder={t('Surnom du joueur')}
             placeholderTextColor={colors.textFaint}
             maxLength={NICKNAME_MAX_LENGTH + 5}
             autoCapitalize="words"
@@ -148,10 +151,10 @@ export default function PlayersScreen() {
             returnKeyType="done"
             submitBehavior="submit"
             style={styles.input}
-            accessibilityLabel="Surnom du joueur"
+            accessibilityLabel={t('Surnom du joueur')}
             testID="nickname-input"
           />
-          <AppButton label="AJOUTER" onPress={() => add(input)} testID="add-player" />
+          <AppButton label={t('AJOUTER')} onPress={() => add(input)} testID="add-player" />
         </View>
         {error ? (
           <Text style={styles.error} accessibilityLiveRegion="polite" testID="nickname-error">
@@ -166,7 +169,7 @@ export default function PlayersScreen() {
                 onPress={() => add(p.nickname)}
                 style={({ pressed }) => [styles.chip, pressed && { backgroundColor: colors.border }]}
                 accessibilityRole="button"
-                accessibilityLabel={`Ajouter ${p.nickname}`}
+                accessibilityLabel={t('Ajouter {name}', { name: p.nickname })}
               >
                 <Text style={styles.chipText}>+ {p.nickname}</Text>
               </Pressable>
@@ -178,44 +181,45 @@ export default function PlayersScreen() {
       <View style={{ gap: spacing.sm }}>
         <View style={styles.listHeader}>
           <SectionTitle testID="player-count">
-            {count} participant{count > 1 ? 's' : ''}
+            {tp(count, '{n} participant', '{n} participants')}
           </SectionTitle>
         </View>
         {count >= 2 ? (
           <View style={styles.teamActions}>
             <AppButton
-              label="Tirage au sort"
+              label={t('Tirage au sort')}
               icon="shuffle"
               variant="secondary"
               onPress={() => setDraft((d) => shufflePlayers(d))}
               style={styles.flex}
               testID="shuffle-teams"
-              accessibilityHint="Répartit les joueurs au hasard"
+              accessibilityHint={t('Répartit les joueurs au hasard')}
             />
             <AppButton
-              label="Équilibrer"
+              label={t('Équilibrer')}
               icon="scale-outline"
               variant="secondary"
               onPress={balance}
               style={styles.flex}
               testID="balance-teams"
-              accessibilityHint="Répartit les joueurs selon leurs statistiques"
+              accessibilityHint={t('Répartit les joueurs selon leurs statistiques')}
             />
           </View>
         ) : null}
         {balanceNote ? (
           <Muted testID="balance-note" accessibilityLiveRegion="polite">
-            Équilibré selon les stats : {formatPercent(strengthGap(balanceNote))} d’écart de niveau entre les
-            équipes.
+            {t('Équilibré selon les stats : {percent} d’écart de niveau entre les équipes.', {
+              percent: formatPercent(strengthGap(balanceNote)),
+            })}
             {newcomers > 0
-              ? ` ${newcomers === 1 ? 'Un joueur sans match compte' : `${newcomers} joueurs sans match comptent`} pour un niveau moyen.`
+              ? ` ${tp(newcomers, 'Un joueur sans match compte pour un niveau moyen.', '{n} joueurs sans match comptent pour un niveau moyen.')}`
               : ''}{' '}
-            Appuie encore pour voir une autre composition aussi équilibrée, s’il y en a une.
+            {t('Appuie encore pour voir une autre composition aussi équilibrée, s’il y en a une.')}
           </Muted>
         ) : null}
         {count === 0 ? (
           <Muted>
-            Ajoute les joueurs un par un. Touche la pastille A / B pour changer un joueur d’équipe.
+            {t('Ajoute les joueurs un par un. Touche la pastille A / B pour changer un joueur d’équipe.')}
           </Muted>
         ) : null}
         {draft.players.map((p) => (

@@ -1,5 +1,6 @@
 import { footballMinute } from './minute';
 import type { Goal, Match, MatchPlayer, TeamSide } from './types';
+import { tp } from '@/i18n/i18n';
 
 export interface ScorerRow {
   playerId: string;
@@ -127,4 +128,5 @@ export function summarizeMatch(
   };
 }
 
-export const goalsLabel = (n: number) => `${n} but${n > 1 ? 's' : ''}`;
+export const goalsLabel = (n: number) => tp(n, '{n} but', '{n} buts');
+export const playersLabel = (n: number) => tp(n, '{n} joueur', '{n} joueurs');

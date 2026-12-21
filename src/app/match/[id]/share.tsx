@@ -15,6 +15,7 @@ import { EmptyState } from '@/ui/EmptyState';
 import { Screen } from '@/ui/Screen';
 import { Muted } from '@/ui/Text';
 import { spacing } from '@/ui/theme';
+import { t } from '@/i18n/i18n';
 
 /** Aperçu de l'image du match, puis partage (image ou texte) par le menu du téléphone. */
 export default function ShareMatchScreen() {
@@ -30,10 +31,10 @@ export default function ShareMatchScreen() {
       <Screen>
         <EmptyState
           icon="alert-circle-outline"
-          title="Match introuvable"
-          message="Il a peut-être été supprimé."
+          title={t('Match introuvable')}
+          message={t('Il a peut-être été supprimé.')}
         />
-        <AppButton label="Retour à l'accueil" onPress={() => router.replace('/')} />
+        <AppButton label={t("Retour à l'accueil")} onPress={() => router.replace('/')} />
       </Screen>
     );
   }
@@ -65,16 +66,16 @@ export default function ShareMatchScreen() {
       footer={
         <View style={styles.footer}>
           <AppButton
-            label="Texte"
+            label={t('Texte')}
             icon="chatbox-ellipses-outline"
             variant="secondary"
             onPress={shareText}
             style={styles.flex}
             testID="share-text"
-            accessibilityHint="Partage le résumé du match en texte"
+            accessibilityHint={t('Partage le résumé du match en texte')}
           />
           <AppButton
-            label="PARTAGER L’IMAGE"
+            label={t('PARTAGER L’IMAGE')}
             icon="image-outline"
             onPress={shareImage}
             disabled={busy}
@@ -86,7 +87,7 @@ export default function ShareMatchScreen() {
     >
       <MatchCard ref={card} data={data} />
       <Muted style={styles.center}>
-        L’image ci-dessus est envoyée telle quelle (WhatsApp, messages, réseaux…).
+        {t('L’image ci-dessus est envoyée telle quelle (WhatsApp, messages, réseaux…).')}
       </Muted>
     </Screen>
   );

@@ -13,7 +13,7 @@ import {
   type MatchResult,
 } from '@/domain/career';
 import { formatMatchDate } from '@/domain/shareText';
-import { goalsLabel } from '@/domain/stats';
+import { goalsLabel, playersLabel } from '@/domain/stats';
 import { getPlayerProfile, type PlayerProfile } from '@/data/statsRepository';
 import { useDb } from '@/hooks/DbContext';
 import { AppButton } from '@/ui/AppButton';
@@ -24,6 +24,7 @@ import { TeamDot } from '@/ui/TeamDot';
 import { Muted, SectionTitle } from '@/ui/Text';
 import { font, radius, spacing } from '@/ui/theme';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 export default function PlayerScreen() {
   const styles = useStyles();
@@ -36,8 +37,8 @@ export default function PlayerScreen() {
   if (profile === null) {
     return (
       <Screen>
-        <EmptyState icon="person-outline" title="Joueur introuvable" />
-        <AppButton label="Retour" onPress={() => router.back()} />
+        <EmptyState icon="person-outline" title={t('Joueur introuvable')} />
+        <AppButton label={t('Retour')} onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -51,35 +52,40 @@ export default function PlayerScreen() {
         </Text>
         {career.matches > 0 ? (
           <Muted testID="player-ranks">
-            {ordinal(profile.scorerRank)} des buteurs · {ordinal(profile.generalRank)} au classement général,
-            sur {profile.playerCount} joueurs
+            {t('{scorerRank} des buteurs · {generalRank} au classement général, sur {players}', {
+              scorerRank: ordinal(profile.scorerRank),
+              generalRank: ordinal(profile.generalRank),
+              players: playersLabel(profile.playerCount),
+            })}
           </Muted>
         ) : (
-          <Muted>Aucun match terminé pour l’instant.</Muted>
+          <Muted>{t('Aucun match terminé pour l’instant.')}</Muted>
         )}
       </View>
 
       {career.matches > 0 ? (
         <>
           <View style={styles.tiles} testID="player-tiles">
-            <StatTile label="Matchs joués" value={String(career.matches)} />
-            <StatTile label="Buts" value={String(career.goals)} />
-            <StatTile label="Buts par match" value={formatAverage(career.goalsPerMatch)} />
-            <StatTile label="Taux de victoire" value={formatPercent(career.winRate)} />
+            <StatTile label={t('Matchs joués')} value={String(career.matches)} />
+            <StatTile label={t('Buts')} value={String(career.goals)} />
+            <StatTile label={t('Buts par match')} value={formatAverage(career.goalsPerMatch)} />
+            <StatTile label={t('Taux de victoire')} value={formatPercent(career.winRate)} />
             <StatTile
-              label="Victoires · nuls · défaites"
+              label={t('Victoires · nuls · défaites')}
               value={`${career.wins} · ${career.draws} · ${career.losses}`}
             />
-            <StatTile label="Points (V 3, N 1)" value={String(career.points)} />
-            <StatTile label="Record sur un match" value={goalsLabel(career.bestMatchGoals)} />
-            <StatTile label="Buts contre son camp" value={String(career.ownGoals)} />
+            <StatTile label={t('Points (V 3, N 1)')} value={String(career.points)} />
+            <StatTile label={t('Record sur un match')} value={goalsLabel(career.bestMatchGoals)} />
+            <StatTile label={t('Buts contre son camp')} value={String(career.ownGoals)} />
           </View>
 
-          <SectionTitle>Forme (derniers matchs)</SectionTitle>
+          <SectionTitle>{t('Forme (derniers matchs)')}</SectionTitle>
           <View
             style={styles.form}
             accessible
-            accessibilityLabel={`Derniers résultats : ${career.form.map((r) => RESULT_LABEL[r]).join(', ')}`}
+            accessibilityLabel={t('Derniers résultats : {results}', {
+              results: career.form.map((r) => t(RESULT_LABEL[r])).join(', '),
+            })}
             testID="player-form"
           >
             {career.form.map((r, i) => (
@@ -87,7 +93,7 @@ export default function PlayerScreen() {
             ))}
           </View>
 
-          <SectionTitle>Ses matchs</SectionTitle>
+          <SectionTitle>{t('Ses matchs')}</SectionTitle>
           <View style={styles.list}>
             {records.map((r) => {
               const result = resultOf(r);
@@ -97,7 +103,14 @@ export default function PlayerScreen() {
                   onPress={() => router.push(`/match/${r.matchId}/summary`)}
                   style={({ pressed }) => [styles.match, pressed && styles.matchPressed]}
                   accessibilityRole="button"
-                  accessibilityLabel={`${formatMatchDate(r.startedAt)}, ${RESULT_LABEL[result]} ${r.scoreFor} à ${r.scoreAgainst} avec ${r.teamName}, ${goalsLabel(r.goals)}`}
+                  accessibilityLabel={t('{date}, {result} {scoreFor} à {scoreAgainst} avec {team}, {goals}', {
+                    date: formatMatchDate(r.startedAt),
+                    result: t(RESULT_LABEL[result]),
+                    scoreFor: r.scoreFor,
+                    scoreAgainst: r.scoreAgainst,
+                    team: r.teamName,
+                    goals: goalsLabel(r.goals),
+                  })}
                   testID={`player-match-${r.matchId}`}
                 >
                   <ResultBadge result={result} />
@@ -110,8 +123,8 @@ export default function PlayerScreen() {
                       </Text>
                     </View>
                     <Muted>
-                      {r.goals > 0 ? `⚽ ${goalsLabel(r.goals)}` : 'Pas de but'}
-                      {r.ownGoals > 0 ? ` · ${r.ownGoals} contre son camp` : ''}
+                      {r.goals > 0 ? `⚽ ${goalsLabel(r.goals)}` : t('Pas de but')}
+                      {r.ownGoals > 0 ? ` · ${t('{n} contre son camp', { n: r.ownGoals })}` : ''}
                     </Muted>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={styles.chevron.color} />
@@ -130,8 +143,8 @@ function ResultBadge({ result }: { result: MatchResult }) {
   const { colors } = useTheme();
   const color = { win: colors.primaryText, draw: colors.textMuted, loss: colors.danger }[result];
   return (
-    <View style={[styles.badge, { borderColor: color }]} accessibilityLabel={RESULT_LABEL[result]}>
-      <Text style={[styles.badgeText, { color }]}>{RESULT_LETTER[result]}</Text>
+    <View style={[styles.badge, { borderColor: color }]} accessibilityLabel={t(RESULT_LABEL[result])}>
+      <Text style={[styles.badgeText, { color }]}>{t(RESULT_LETTER[result])}</Text>
     </View>
   );
 }

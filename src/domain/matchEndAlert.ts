@@ -3,6 +3,7 @@ import { halfTimeTimestamp } from './halfTime';
 import type { SoundPreferences } from './sounds';
 import { teamScore } from './stats';
 import type { MatchDetails } from './types';
+import { msg, t } from '@/i18n/i18n';
 
 /**
  * Alerte de fin de match quand l'application n'est pas à l'écran (écran éteint, autre application).
@@ -21,14 +22,14 @@ export const FINAL_WHISTLE_FILE = 'final_whistle.wav';
 export const MATCH_END_CHANNELS = {
   soundAndVibration: {
     id: 'match-end',
-    name: 'Fin de match : sifflet et vibration',
+    name: msg('Fin de match : sifflet et vibration'),
     sound: true,
     vibration: true,
   },
-  sound: { id: 'match-end-sound', name: 'Fin de match : sifflet seul', sound: true, vibration: false },
+  sound: { id: 'match-end-sound', name: msg('Fin de match : sifflet seul'), sound: true, vibration: false },
   vibration: {
     id: 'match-end-vibration',
-    name: 'Fin de match : vibration seule',
+    name: msg('Fin de match : vibration seule'),
     sound: false,
     vibration: true,
   },
@@ -79,8 +80,8 @@ export function planMatchEndAlert(
       identifier: MATCH_END_ALERT_PREFIX + match.id,
       at: half,
       channel,
-      title: 'Mi-temps',
-      body: `Fin de la première mi-temps. ${scoreLine}`,
+      title: t('Mi-temps'),
+      body: `${t('Fin de la première mi-temps.')} ${scoreLine}`,
       matchId: match.id,
     };
   }
@@ -90,8 +91,8 @@ export function planMatchEndAlert(
     identifier: MATCH_END_ALERT_PREFIX + match.id,
     at,
     channel,
-    title: 'Fin du match',
-    body: `Le temps est écoulé. ${scoreLine}`,
+    title: t('Fin du match'),
+    body: `${t('Le temps est écoulé.')} ${scoreLine}`,
     matchId: match.id,
   };
 }

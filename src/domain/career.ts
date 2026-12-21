@@ -1,4 +1,5 @@
 import type { TeamSide } from './types';
+import { getLanguage, locale, msg, t } from '@/i18n/i18n';
 
 /** Ce qu'un joueur a vécu dans un match terminé. */
 export interface PlayerMatchRecord {
@@ -21,11 +22,11 @@ export type MatchResult = 'win' | 'draw' | 'loss';
 export const resultOf = (r: Pick<PlayerMatchRecord, 'scoreFor' | 'scoreAgainst'>): MatchResult =>
   r.scoreFor > r.scoreAgainst ? 'win' : r.scoreFor < r.scoreAgainst ? 'loss' : 'draw';
 
-export const RESULT_LETTER: Record<MatchResult, string> = { win: 'V', draw: 'N', loss: 'D' };
+export const RESULT_LETTER: Record<MatchResult, string> = { win: msg('V'), draw: msg('N'), loss: msg('D') };
 export const RESULT_LABEL: Record<MatchResult, string> = {
-  win: 'Victoire',
-  draw: 'Match nul',
-  loss: 'Défaite',
+  win: msg('Victoire'),
+  draw: msg('Match nul'),
+  loss: msg('Défaite'),
 };
 
 /** Points du classement général, comme au football : victoire 3, nul 1, défaite 0. */
@@ -140,15 +141,20 @@ export function topScorers(careers: readonly Career[]): Career[] {
   return careers.filter((c) => c.goals === best).sort(byName);
 }
 
-export const formatPercent = (rate: number) => `${Math.round(rate * 100)} %`;
+export const formatPercent = (rate: number) => t('{n} %', { n: Math.round(rate * 100) });
 
 export const formatAverage = (value: number) =>
-  value.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+  value.toLocaleString(locale(), { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 
 /** « Ana », « Ana et Bilal », « Ana, Bilal et Seb ». */
 export function joinNames(names: readonly string[]): string {
   if (names.length <= 1) return names.join('');
-  return `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}`;
+  return t('{names} et {last}', { names: names.slice(0, -1).join(', '), last: names[names.length - 1] });
 }
 
-export const ordinal = (rank: number) => (rank === 1 ? '1er' : `${rank}e`);
+export function ordinal(rank: number): string {
+  if (getLanguage() === 'fr') return rank === 1 ? '1er' : `${rank}e`;
+  const lastTwo = rank % 100;
+  if (lastTwo >= 11 && lastTwo <= 13) return `${rank}th`;
+  return `${rank}${['th', 'st', 'nd', 'rd'][rank % 10] ?? 'th'}`;
+}

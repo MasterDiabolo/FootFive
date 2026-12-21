@@ -6,6 +6,7 @@ import { IconButton } from '@/ui/IconButton';
 import { TeamDot } from '@/ui/TeamDot';
 import { font, radius, spacing } from '@/ui/theme';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 interface Props {
   rows: readonly TimelineRow[];
@@ -29,7 +30,7 @@ export function GoalList({ rows, onEdit, onDelete }: Props) {
           <TeamDot team={row.goal.team} />
           <Text style={styles.name} numberOfLines={1}>
             {row.nickname}
-            {row.ownGoal ? <Text style={styles.csc}> (csc)</Text> : null}
+            {row.ownGoal ? <Text style={styles.csc}> {t('(csc)')}</Text> : null}
           </Text>
           <Text style={styles.score}>
             {row.score.A}-{row.score.B}
@@ -37,14 +38,14 @@ export function GoalList({ rows, onEdit, onDelete }: Props) {
           {onEdit ? (
             <IconButton
               icon="swap-horizontal"
-              label={`Corriger le but de ${formatMinute(row.minute)}`}
+              label={t('Corriger le but de {minute}', { minute: formatMinute(row.minute) })}
               onPress={() => onEdit(row)}
             />
           ) : null}
           {onDelete ? (
             <IconButton
               icon="close-circle-outline"
-              label={`Annuler le but de ${formatMinute(row.minute)}`}
+              label={t('Annuler le but de {minute}', { minute: formatMinute(row.minute) })}
               color={colors.danger}
               onPress={() => onDelete(row)}
               testID={`delete-goal-${row.nickname}-${row.minute}`}

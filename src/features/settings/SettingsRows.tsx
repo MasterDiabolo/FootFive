@@ -4,6 +4,7 @@ import { Pressable, Switch, Text, View } from 'react-native';
 
 import { radius, spacing, touch } from '@/ui/theme';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
+import { t } from '@/i18n/i18n';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -179,13 +180,13 @@ export function StatusRow({
           name="checkmark-circle"
           size={26}
           color={colors.primaryText}
-          accessibilityLabel="Autorisé"
+          accessibilityLabel={t('Autorisé')}
         />
       ) : actionLabel && onAction ? (
         <Pressable
           onPress={onAction}
           accessibilityRole="button"
-          accessibilityLabel={`${actionLabel} : ${label}`}
+          accessibilityLabel={`${actionLabel}${t(' : ')}${label}`}
           testID={testID ? `${testID}-action` : undefined}
           style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.primaryPressed }]}
         >

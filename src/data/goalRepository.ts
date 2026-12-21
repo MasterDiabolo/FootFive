@@ -1,5 +1,6 @@
 import * as clock from '@/domain/clock';
 import type { Goal, TeamSide } from '@/domain/types';
+import { t } from '@/i18n/i18n';
 
 import type { Db } from './db';
 import { newId } from './ids';
@@ -37,7 +38,7 @@ export function addGoal(db: Db, input: AddGoalInput, now: number): Goal {
   return db.transaction(() => {
     const match = finishExpiredMatch(db, input.matchId, now);
     if (match.status === 'finished' && (match.endedAt === null || input.recordedAt > match.endedAt)) {
-      throw new MatchError('Le match est terminé : impossible d’ajouter un but.');
+      throw new MatchError(t('Le match est terminé : impossible d’ajouter un but.'));
     }
     assertPlayerInMatch(db, input.matchId, input.playerId);
     const goal: Goal = {
@@ -66,7 +67,7 @@ export function updateGoal(
   now: number,
 ): void {
   const row = db.get<{ match_id: string }>('SELECT match_id FROM goals WHERE id = ?', [goalId]);
-  if (!row) throw new MatchError('But introuvable.');
+  if (!row) throw new MatchError(t('But introuvable.'));
   assertPlayerInMatch(db, row.match_id, change.playerId);
   db.run('UPDATE goals SET player_id = ?, team = ?, updated_at = ? WHERE id = ?', [
     change.playerId,
@@ -81,10 +82,10 @@ export function deleteGoal(db: Db, goalId: string): void {
 }
 
 function assertPlayerInMatch(db: Db, matchId: string, playerId: string) {
-  if (!getMatch(db, matchId)) throw new MatchError('Match introuvable.');
+  if (!getMatch(db, matchId)) throw new MatchError(t('Match introuvable.'));
   const inMatch = db.get('SELECT 1 FROM match_players WHERE match_id = ? AND player_id = ?', [
     matchId,
     playerId,
   ]);
-  if (!inMatch) throw new MatchError('Ce joueur ne participe pas au match.');
+  if (!inMatch) throw new MatchError(t('Ce joueur ne participe pas au match.'));
 }
