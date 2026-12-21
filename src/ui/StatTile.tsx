@@ -1,7 +1,8 @@
 import { Text, View } from 'react-native';
 
-import { font, radius, spacing } from './theme';
 import { t } from '@/i18n/i18n';
+
+import { font, radius, spacing } from './theme';
 import { createThemedStyles } from './ThemeContext';
 
 export function StatTile({ label, value }: { label: string; value: string }) {

@@ -27,9 +27,8 @@ export default function HistoryScreen() {
   const onDelete = (item: MatchListItem) =>
     confirm({
       title: t('Supprimer ce match ?'),
-      message: t('{date}\nLe match et ses {goals} seront définitivement supprimés.', {
+      message: t('{date}\nLe match et ses buts seront définitivement supprimés.', {
         date: formatMatchDate(item.startedAt),
-        goals: goalsLabel(item.goalCount),
       }),
       confirmLabel: t('Supprimer'),
       destructive: true,

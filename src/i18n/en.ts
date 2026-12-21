@@ -10,8 +10,8 @@ export const en: Record<string, string> = {
   'Fiche joueur': 'Player profile',
   Réglages: 'Settings',
   'Supprimer ce match ?': 'Delete this match?',
-  '{date}\nLe match et ses {goals} seront définitivement supprimés.':
-    '{date}\nThe match and its {goals} will be permanently deleted.',
+  '{date}\nLe match et ses buts seront définitivement supprimés.':
+    '{date}\nThe match and its goals will be permanently deleted.',
   Supprimer: 'Delete',
   'Aucun match terminé': 'No finished match',
   'Les matchs apparaîtront ici à la fin de chaque rencontre.': 'Matches will appear here once they are over.',
