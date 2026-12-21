@@ -15,8 +15,10 @@ import {
   getMatchDetails,
   initialDurationMinutes,
 } from '@/data/matchRepository';
+import { AssistSheet } from '@/features/liveMatch/AssistSheet';
 import { GoalList } from '@/features/liveMatch/GoalList';
 import { GoalSheet } from '@/features/liveMatch/GoalSheet';
+import { LastGoalBar } from '@/features/liveMatch/LastGoalBar';
 import { Scoreboard } from '@/features/liveMatch/Scoreboard';
 import { TeamScoreboard } from '@/features/liveMatch/TeamScoreboard';
 import { useLiveMatch } from '@/features/liveMatch/useLiveMatch';
@@ -47,12 +49,16 @@ export default function LiveMatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { details, derived, actions } = useLiveMatch(id);
   const [sheet, setSheet] = useState<SheetState>(null);
+  /** But dont on choisit le passeur, et dernier but annulé (à rétablir au besoin). */
+  const [assistGoalId, setAssistGoalId] = useState<string | null>(null);
+  const [undone, setUndone] = useState<TimelineRow | null>(null);
+  const choosing = sheet !== null || assistGoalId !== null;
   const { screen } = usePreferences();
   const db = useDb();
   const { setDraft } = useDraft();
   const over = !details || details.match.status === 'finished';
   // Pas de baisse de luminosité pendant le choix du buteur (la fenêtre de choix capte les touchers).
-  const onTouch = useAutoDim(sheet === null ? dimDelayMs(screen, over) : null);
+  const onTouch = useAutoDim(!choosing ? dimDelayMs(screen, over) : null);
 
   if (!details || !derived) {
     return (
@@ -69,6 +75,38 @@ export default function LiveMatchScreen() {
   const paused = match.status === 'paused';
   const halfTimeBreak = paused && match.halfTime === 'break';
 
+  const lastGoal = derived.timeline.reduce<TimelineRow | null>(
+    (last, row) => (last === null || row.goal.recordedAt >= last.goal.recordedAt ? row : last),
+    null,
+  );
+  const canAssist = (row: TimelineRow) =>
+    !row.ownGoal && players.some((p) => p.team === row.goal.team && p.playerId !== row.goal.playerId);
+  const assistRow = derived.timeline.find((row) => row.goal.id === assistGoalId) ?? null;
+
+  const onSelectAssist = (goalId: string, playerId: string | null) => {
+    setAssistGoalId(null);
+    try {
+      actions.setAssist(goalId, playerId);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
+  const onUndo = (row: TimelineRow) => {
+    actions.deleteGoal(row.goal.id);
+    setUndone(row);
+  };
+
+  const onRestore = () => {
+    if (!undone) return;
+    setUndone(null);
+    try {
+      actions.restoreGoal(undone.goal);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
   const onGoalPress = () => {
     // La minute est figée ICI, avant même l'ouverture de la liste des joueurs.
     const capture = actions.captureGoal();
@@ -79,6 +117,7 @@ export default function LiveMatchScreen() {
     const current = sheet;
     setSheet(null);
     if (!current) return;
+    setUndone(null);
     try {
       if (current.kind === 'new') actions.addGoal(current.capture, playerId, team);
       else actions.correctGoal(current.row.goal.id, playerId, team);
@@ -94,7 +133,7 @@ export default function LiveMatchScreen() {
       confirmLabel: t('Oui, l’annuler'),
       cancelLabel: t('Non, le garder'),
       destructive: true,
-      onConfirm: () => actions.deleteGoal(row.goal.id),
+      onConfirm: () => onUndo(row),
     });
 
   const onFinish = () =>
@@ -140,7 +179,7 @@ export default function LiveMatchScreen() {
   };
 
   // Si le chrono atteint zéro pendant le choix du buteur, on laisse finir la saisie avant l'écran de fin.
-  if (finished && sheet === null) {
+  if (finished && !choosing) {
     return (
       <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
         <Stack.Screen options={{ title: t('Match terminé') }} />
@@ -297,11 +336,21 @@ export default function LiveMatchScreen() {
             rows={derived.timeline}
             onEdit={(row) => setSheet({ kind: 'edit', row })}
             onDelete={onDeleteGoal}
+            onAssist={(row) => (canAssist(row) ? setAssistGoalId(row.goal.id) : undefined)}
           />
         )}
       </ScrollView>
 
       <View style={styles.bottom}>
+        <LastGoalBar
+          last={lastGoal}
+          undone={undone}
+          canAssist={lastGoal !== null && canAssist(lastGoal)}
+          onAssist={() => setAssistGoalId(lastGoal?.goal.id ?? null)}
+          onUndo={() => (lastGoal ? onUndo(lastGoal) : undefined)}
+          onRestore={onRestore}
+          onDismiss={() => setUndone(null)}
+        />
         <Pressable
           onPress={onGoalPress}
           accessibilityRole="button"
@@ -328,6 +377,12 @@ export default function LiveMatchScreen() {
         players={players}
         onSelect={onSelectScorer}
         onCancel={() => setSheet(null)}
+      />
+      <AssistSheet
+        row={assistRow}
+        players={players}
+        onSelect={onSelectAssist}
+        onCancel={() => setAssistGoalId(null)}
       />
     </SafeAreaView>
   );

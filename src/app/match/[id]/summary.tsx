@@ -141,6 +141,7 @@ export default function SummaryScreen() {
                 <Text style={styles.td} numberOfLines={1}>
                   {row.nickname}
                   {row.ownGoal ? <Text style={styles.csc}> {t('(csc)')}</Text> : null}
+                  {row.assist ? <Text style={styles.csc}> 👟 {row.assist}</Text> : null}
                 </Text>
               </View>
               <Text style={[styles.cNum, styles.td]}>{row.ownGoal ? '–' : row.playerTotal}</Text>

@@ -12,10 +12,12 @@ interface Props {
   rows: readonly TimelineRow[];
   onEdit?: (row: TimelineRow) => void;
   onDelete?: (row: TimelineRow) => void;
+  /** Appui sur la ligne : ajouter ou changer la passe. */
+  onAssist?: (row: TimelineRow) => void;
 }
 
 /** Derniers buts, du plus récent au plus ancien, avec correction et annulation. */
-export function GoalList({ rows, onEdit, onDelete }: Props) {
+export function GoalList({ rows, onEdit, onDelete, onAssist }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   return (
@@ -28,9 +30,14 @@ export function GoalList({ rows, onEdit, onDelete }: Props) {
         >
           <Text style={styles.minute}>{formatMinute(row.minute)}</Text>
           <TeamDot team={row.goal.team} />
-          <Text style={styles.name} numberOfLines={1}>
+          <Text
+            style={styles.name}
+            numberOfLines={1}
+            onPress={onAssist && !row.ownGoal ? () => onAssist(row) : undefined}
+          >
             {row.nickname}
             {row.ownGoal ? <Text style={styles.csc}> {t('(csc)')}</Text> : null}
+            {row.assist ? <Text style={styles.csc}> 👟 {row.assist}</Text> : null}
           </Text>
           <Text style={styles.score}>
             {row.score.A}-{row.score.B}

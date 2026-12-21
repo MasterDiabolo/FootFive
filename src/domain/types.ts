@@ -54,6 +54,8 @@ export interface Goal {
   /** Heure réelle (epoch ms) de l'appui sur le bouton BUT. */
   recordedAt: number;
   updatedAt: number | null;
+  /** Passeur (coéquipier du buteur), ou null. Jamais pour un but contre son camp. */
+  assistPlayerId: string | null;
 }
 
 export interface MatchDetails {

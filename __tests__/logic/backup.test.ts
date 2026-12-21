@@ -1,4 +1,5 @@
 import {
+  BACKUP_VERSION,
   BackupError,
   backupFileName,
   exportBackup,
@@ -14,6 +15,7 @@ import {
   finishMatchManually,
   getMatchDetails,
 } from '@/data/matchRepository';
+import { SCHEMA_VERSION } from '@/data/migrations';
 import { getGlobalStats } from '@/data/statsRepository';
 
 import { createTestDb } from '../helpers/testDb';
@@ -98,8 +100,8 @@ describe('sauvegarde', () => {
     const backup = exportBackup(db, T0 + 300 * MIN);
     expect(backup).toMatchObject({
       format: 'five-backup',
-      version: 1,
-      schemaVersion: 4,
+      version: BACKUP_VERSION,
+      schemaVersion: SCHEMA_VERSION,
       exportedAt: T0 + 300 * MIN,
     });
     expect(backup.matches).toHaveLength(2);
@@ -213,7 +215,7 @@ describe('sauvegarde', () => {
     expect(() => parseBackup('{"format":"autre"}')).toThrow(
       'Ce fichier n’est pas une sauvegarde Five valide.',
     );
-    expect(() => parseBackup(bad((b) => (b.version = 2)))).toThrow('version plus récente');
+    expect(() => parseBackup(bad((b) => (b.version = 3)))).toThrow('version plus récente');
     expect(() =>
       parseBackup(bad((b) => ((b.goals as { matchId: string }[])[0].matchId = 'inconnu'))),
     ).toThrow('(but)');

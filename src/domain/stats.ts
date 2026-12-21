@@ -8,6 +8,7 @@ export interface ScorerRow {
   team: TeamSide;
   goals: number;
   ownGoals: number;
+  assists: number;
   /** Rang « sportif » : les ex æquo partagent le même rang (1, 1, 3…). */
   rank: number;
 }
@@ -37,10 +38,13 @@ export function rankScorers(players: readonly MatchPlayer[], goals: readonly Goa
     team: p.team,
     goals: 0,
     ownGoals: 0,
+    assists: 0,
     rank: 0,
   }));
   const byId = new Map(rows.map((r) => [r.playerId, r]));
   for (const goal of goals) {
+    const passer = goal.assistPlayerId === null ? undefined : byId.get(goal.assistPlayerId);
+    if (passer) passer.assists += 1;
     const row = byId.get(goal.playerId);
     if (!row) continue;
     if (row.team === goal.team) row.goals += 1;
@@ -73,6 +77,8 @@ export interface TimelineRow {
   minute: number;
   nickname: string;
   ownGoal: boolean;
+  /** Surnom du passeur, ou null. */
+  assist: string | null;
   /** Buts cumulés du joueur à cet instant (hors contre son camp). */
   playerTotal: number;
   /** Score des équipes juste après ce but. */
@@ -97,6 +103,7 @@ export function buildTimeline(
       minute: footballMinute(goal.elapsedMs, match.plannedDurationMs),
       nickname: scorer?.nickname ?? '?',
       ownGoal,
+      assist: goal.assistPlayerId === null ? null : (names.get(goal.assistPlayerId)?.nickname ?? null),
       playerTotal: totals.get(goal.playerId) ?? 0,
       score: { ...score },
     };
@@ -128,5 +135,6 @@ export function summarizeMatch(
   };
 }
 
+export const assistsLabel = (n: number) => tp(n, '{n} passe', '{n} passes');
 export const goalsLabel = (n: number) => tp(n, '{n} but', '{n} buts');
 export const playersLabel = (n: number) => tp(n, '{n} joueur', '{n} joueurs');

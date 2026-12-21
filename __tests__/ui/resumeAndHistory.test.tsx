@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
 import { addGoal, captureGoalMoment } from '@/data/goalRepository';
@@ -61,7 +61,7 @@ test('après une fermeture de l’application, le match se reprend avec ses buts
   expect(screen.getByTestId('team-score-A')).toHaveTextContent('Verts1');
   expect(screen.getByTestId('team-score-B')).toHaveTextContent('Rouges0');
   expect(screen.getByLabelText('Score : Verts 1, Rouges 0')).toBeTruthy();
-  expect(screen.getByText("02'")).toBeTruthy();
+  expect(within(screen.getByTestId('goal-list')).getByText("02'")).toBeTruthy();
 
   // Fin manuelle, avec confirmation
   await act(async () => {

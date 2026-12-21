@@ -3,8 +3,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as clock from '@/domain/clock';
 import { halfTimeTimestamp } from '@/domain/halfTime';
 import { buildTimeline, rankScorers, teamScore } from '@/domain/stats';
-import type { MatchDetails, TeamSide } from '@/domain/types';
-import { addGoal, captureGoalMoment, deleteGoal, updateGoal, type GoalCapture } from '@/data/goalRepository';
+import type { Goal, MatchDetails, TeamSide } from '@/domain/types';
+import {
+  addGoal,
+  captureGoalMoment,
+  deleteGoal,
+  restoreGoal,
+  setAssist,
+  updateGoal,
+  type GoalCapture,
+} from '@/data/goalRepository';
 import {
   extendMatch,
   finishExpiredMatch,
@@ -145,6 +153,14 @@ export function useLiveMatch(matchId: string) {
       },
       deleteGoal: (goalId: string) => {
         deleteGoal(db, goalId);
+        refresh();
+      },
+      restoreGoal: (goal: Goal) => {
+        restoreGoal(db, goal);
+        refresh();
+      },
+      setAssist: (goalId: string, playerId: string | null) => {
+        setAssist(db, goalId, playerId, Date.now());
         refresh();
       },
     }),

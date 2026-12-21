@@ -16,7 +16,8 @@ import { SCHEMA_VERSION } from './migrations';
  */
 
 export const BACKUP_FORMAT = 'five-backup';
-export const BACKUP_VERSION = 1;
+/** v1 : sans passes décisives. Une sauvegarde v1 se restaure toujours. */
+export const BACKUP_VERSION = 2;
 
 export interface BackupPlayer {
   id: string;
@@ -54,6 +55,7 @@ export interface BackupGoal {
   elapsedMs: number;
   recordedAt: number;
   updatedAt: number | null;
+  assistPlayerId: string | null;
 }
 
 export interface Backup {
@@ -95,7 +97,8 @@ export function exportBackup(db: Db, now: number): Backup {
     ),
     goals: db.all<BackupGoal>(
       `SELECT g.id, g.match_id AS matchId, g.player_id AS playerId, g.team, g.elapsed_ms AS elapsedMs,
-              g.recorded_at AS recordedAt, g.updated_at AS updatedAt
+              g.recorded_at AS recordedAt, g.updated_at AS updatedAt,
+              g.assist_player_id AS assistPlayerId
          FROM goals g JOIN matches m ON m.id = g.match_id
         WHERE m.status = 'finished' ORDER BY m.started_at, g.elapsed_ms, g.id`,
     ),
@@ -139,7 +142,8 @@ export function parseBackup(text: string): Backup {
     throw new BackupError(t(INVALID));
   }
   if (!isObject(data) || data.format !== BACKUP_FORMAT) throw new BackupError(t(INVALID));
-  if (data.version !== BACKUP_VERSION) {
+  if (!int(data.version, 1)) throw new BackupError(t(INVALID));
+  if (data.version > BACKUP_VERSION) {
     throw new BackupError(
       t('Cette sauvegarde vient d’une version plus récente de Five : mets l’application à jour.'),
     );
@@ -196,10 +200,11 @@ export function parseBackup(text: string): Backup {
         side(g.team) &&
         int(g.elapsedMs) &&
         int(g.recordedAt) &&
-        intOrNull(g.updatedAt),
+        intOrNull(g.updatedAt) &&
+        (g.assistPlayerId == null || playerIds.has(g.assistPlayerId as string)),
       msg('but'),
     );
-    return g as unknown as BackupGoal;
+    return { ...g, assistPlayerId: g.assistPlayerId ?? null } as unknown as BackupGoal;
   });
 
   return {
@@ -244,7 +249,9 @@ export function importBackup(db: Db, backup: Backup): ImportResult {
     const used = new Set(
       [...backup.matchPlayers, ...backup.goals]
         .filter((r) => newMatchIds.has(r.matchId))
-        .map((r) => r.playerId),
+        .flatMap((r) =>
+          'assistPlayerId' in r && r.assistPlayerId ? [r.playerId, r.assistPlayerId] : [r.playerId],
+        ),
     );
 
     // Joueurs : même identifiant, ou même surnom, ou nouveau joueur.
@@ -303,9 +310,19 @@ export function importBackup(db: Db, backup: Backup): ImportResult {
     for (const g of backup.goals) {
       if (!newMatchIds.has(g.matchId)) continue;
       const added = db.run(
-        `INSERT OR IGNORE INTO goals (id, match_id, player_id, team, elapsed_ms, recorded_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [g.id, g.matchId, playerMap.get(g.playerId)!, g.team, g.elapsedMs, g.recordedAt, g.updatedAt],
+        `INSERT OR IGNORE INTO goals (id, match_id, player_id, team, elapsed_ms, recorded_at, updated_at,
+                                      assist_player_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          g.id,
+          g.matchId,
+          playerMap.get(g.playerId)!,
+          g.team,
+          g.elapsedMs,
+          g.recordedAt,
+          g.updatedAt,
+          g.assistPlayerId === null ? null : (playerMap.get(g.assistPlayerId) ?? null),
+        ],
       );
       result.goalsAdded += added.changes;
     }

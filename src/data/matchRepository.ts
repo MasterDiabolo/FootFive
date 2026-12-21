@@ -41,7 +41,7 @@ interface MatchPlayerRow {
   position: number;
 }
 
-interface GoalRow {
+export interface GoalRow {
   id: string;
   match_id: string;
   player_id: string;
@@ -49,6 +49,7 @@ interface GoalRow {
   elapsed_ms: number;
   recorded_at: number;
   updated_at: number | null;
+  assist_player_id: string | null;
 }
 
 const toMatch = (r: MatchRow): Match => ({
@@ -84,6 +85,7 @@ export const toGoal = (r: GoalRow): Goal => ({
   elapsedMs: r.elapsed_ms,
   recordedAt: r.recorded_at,
   updatedAt: r.updated_at,
+  assistPlayerId: r.assist_player_id,
 });
 
 export interface NewMatchInput {

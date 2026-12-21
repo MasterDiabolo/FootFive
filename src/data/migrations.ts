@@ -67,6 +67,10 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE matches ADD COLUMN half_time TEXT NOT NULL DEFAULT 'none'
     CHECK (half_time IN ('none', 'pending', 'break', 'done'));
   `,
+  // v5 : passe décisive (facultative)
+  `
+  ALTER TABLE goals ADD COLUMN assist_player_id TEXT REFERENCES players(id);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

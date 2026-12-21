@@ -17,6 +17,7 @@ const goal = (playerId: string, team: TeamSide, elapsedMs: number): Goal => ({
   elapsedMs,
   recordedAt: 1000 + elapsedMs,
   updatedAt: null,
+  assistPlayerId: null,
 });
 const match: Match = {
   id: 'm',

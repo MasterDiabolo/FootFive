@@ -1,6 +1,6 @@
 import { formatDuration } from './clock';
 import { formatMinute } from './minute';
-import { buildTimeline, goalsLabel, playersLabel, rankScorers, teamScore } from './stats';
+import { assistsLabel, buildTimeline, goalsLabel, playersLabel, rankScorers, teamScore } from './stats';
 import type { MatchDetails } from './types';
 import { locale, t } from '@/i18n/i18n';
 
@@ -51,14 +51,19 @@ export function buildShareText({ match, players, goals }: MatchDetails, playedDu
   for (const row of ranking) {
     const team = row.team === 'A' ? match.teamAName : match.teamBName;
     const csc = row.ownGoals > 0 ? ` (+${row.ownGoals} ${t('csc')})` : '';
-    lines.push(`${row.rank}. ${row.nickname} (${team})${t(' : ')}${goalsLabel(row.goals)}${csc}`);
+    lines.push(
+      `${row.rank}. ${row.nickname} (${team})${t(' : ')}${goalsLabel(row.goals)}${csc}${row.assists > 0 ? `, ${assistsLabel(row.assists)}` : ''}`,
+    );
   }
   if (timeline.length > 0) {
     lines.push('');
     lines.push(`⏱ ${t('Buts')}`);
     for (const row of timeline) {
       const csc = row.ownGoal ? ` ${t('(csc)')}` : '';
-      lines.push(`${formatMinute(row.minute)} – ${row.nickname}${csc} · ${row.score.A}-${row.score.B}`);
+      const assist = row.assist ? ` (${t('passe de {name}', { name: row.assist })})` : '';
+      lines.push(
+        `${formatMinute(row.minute)} – ${row.nickname}${csc}${assist} · ${row.score.A}-${row.score.B}`,
+      );
     }
   }
   return lines.join('\n');
