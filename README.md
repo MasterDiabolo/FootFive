@@ -23,13 +23,14 @@ les données restent sur le téléphone, dans une base SQLite.
 | Accueil | Nouveau match, matchs précédents, statistiques générales. Bandeau « Reprendre le match en cours » si un match n'est pas terminé. Roue dentée en haut à gauche pour ouvrir les réglages. |
 | Joueurs | Ajout par surnom (vide et doublons refusés, casse et accents ignorés), modification, suppression, suggestions des joueurs déjà connus, deux équipes renommables, changement d'équipe d'un joueur. **Tirage au sort** (équipes à un joueur près) ou **Équilibrer** : répartition selon les statistiques, qui affiche l'écart de niveau restant ; un nouvel appui propose une autre composition aussi équilibrée s'il y en a une. Au moins 2 joueurs et 1 joueur par équipe. |
 | Durée | 40 min par défaut, de 5 à 120 min par tranches de 5. **Mi-temps** facultative : le chrono s'arrête tout seul à la moitié pile (sifflet, vibration, notification si l'écran est éteint), puis bouton « 2e mi-temps ». **Gardien tournant** facultatif : un rappel toutes les 3, 5, 8, 10 ou 15 min. |
-| Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). **Grand tableau de score** : un panneau par équipe, à sa couleur, lisible de loin. Classement des buteurs en direct, derniers buts avec correction et suppression (confirmée). Au-dessus du bouton BUT, le dernier but : **+ Passe** ajoute le passeur (facultatif), **Annuler** le retire en un appui, avec **Rétablir** en cas d'erreur. Bouton **Faute** : faute, carton jaune ou rouge, puis le joueur. **Gardiens du moment** et temps avant le prochain changement, signalé par une cloche et une vibration (notification si l'écran est éteint). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé (au choix) et luminosité baissée au minimum après un temps sans toucher l'écran, rétablie au premier toucher. Son et vibration à chaque but, coup de sifflet final et longue vibration à la fin, **y compris écran éteint** (notification programmée pour l'heure exacte de fin). |
-| Fin du match | Score en grand. **Revanche** en un tap (mêmes joueurs, mêmes équipes, même durée, lancée tout de suite), **prolongation** de 2, 5 ou 10 min (si le match est allé au bout du temps ; les buts restent, le chrono repart), **Autres équipes** (mêmes joueurs à répartir), statistiques, accueil. |
+| Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). **Grand tableau de score** : un panneau par équipe, à sa couleur, lisible de loin. Classement des buteurs en direct, derniers buts avec correction et suppression (confirmée). Au-dessus du bouton BUT, le dernier but : **+ Passe** ajoute le passeur (facultatif), **Annuler** le retire en un appui, avec **Rétablir** en cas d'erreur. **Mème à chaque but** : un dessin et une blague avec le nom du buteur, adaptés au score (l'équipe mène, égalise, est derrière, ou but contre son camp). Il s'affiche 4,5 s sur les listes, sans cacher le chrono, le score ni le bouton BUT. Bouton **Faute** : faute, carton jaune ou rouge, puis le joueur. **Gardiens du moment** et temps avant le prochain changement, signalé par une cloche et une vibration (notification si l'écran est éteint). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé (au choix) et luminosité baissée au minimum après un temps sans toucher l'écran, rétablie au premier toucher. Son et vibration à chaque but, coup de sifflet final et longue vibration à la fin, **y compris écran éteint** (notification programmée pour l'heure exacte de fin). |
+| Fin du match | Score en grand. **Revanche** en un tap (mêmes joueurs, mêmes équipes, même durée, lancée tout de suite), **prolongation** de 2, 5 ou 10 min (si le match est allé au bout du temps ; les buts restent, le chrono repart), **photo de groupe** (voir plus bas), **Autres équipes** (mêmes joueurs à répartir), statistiques, accueil. |
 | Statistiques du match | Score, vainqueur, durée prévue / jouée, total de buts, participants, classement avec ex æquo au même rang, historique chronologique avec buts cumulés. **Homme du match** calculé, ou choisi par les joueurs (bouton Choisir). Trophées gagnés pendant le match, passeurs, fautes et cartons. **Partager** ouvre l'image du match (score, buteurs avec leurs minutes, meilleur buteur, homme du match) à envoyer telle quelle, ou le résumé en texte. Prolongation indiquée à part. Bouton **Rejouer avec ces joueurs** (deuxième match enchaîné, équipes modifiables). |
+| Photo de groupe | Proposée à la fin du match, et aussi dans les statistiques du match. Appareil photo du téléphone ou galerie. **Partager la photo** envoie l'image avec les équipes, le score et la date en dessous. On peut la refaire ou la supprimer. Elle reste dans le dossier privé de l'application et disparaît avec le match. |
 | Historique | Date, score, participants, durée, buts ; ouverture des statistiques ; suppression confirmée. |
 | Statistiques générales | Matchs, buts, moyenne par match, **meilleur buteur** (ou meilleurs, à égalité). Quatre onglets : **buteurs** (buts, moyenne par match), **passeurs**, **général** (victoire 3 points, nul 1, défaite 0, avec victoires-nuls-défaites et taux de victoire) et **duos** (les 20 paires de coéquipiers qui ont gagné le plus de matchs ensemble). Toucher un joueur ouvre sa fiche. |
 | Fiche joueur | Rang dans les deux classements, matchs joués, buts, buts par match, taux de victoire, victoires · nuls · défaites, points, record de buts sur un match, buts contre son camp, passes, fautes, cartons, nombre de fois homme du match, **graphique des buts match après match** avec la moyenne, **12 trophées** avec leur avancement, ses 3 meilleurs duos, forme des 5 derniers matchs (V / N / D) et liste de ses matchs (toucher un match ouvre son récapitulatif). |
-| Réglages | Apparence : **Sombre** (par défaut), **Clair** (plus lisible en plein soleil) ou **Automatique** (suit le mode clair / sombre du téléphone, y compris quand il change en cours d'utilisation). Son du but : 6 sons au choix (on l'écoute en le touchant), **Aléatoire** (un son différent à chaque but) ou **Aucun son**. Sifflet de fin de match et vibrations activables. Écran pendant le match : garder l'écran allumé (oui par défaut) et baisser la luminosité après 30 s, 1 min (par défaut), 2 min sans toucher l'écran, ou jamais. État des autorisations nécessaires à l'alerte écran éteint, avec un bouton pour les donner. **Langue** : Français (par défaut) ou English, appliquée tout de suite. Tout est conservé dans la base. |
+| Réglages | Apparence : **Sombre** (par défaut), **Clair** (plus lisible en plein soleil) ou **Automatique** (suit le mode clair / sombre du téléphone, y compris quand il change en cours d'utilisation). Son du but : 6 sons au choix (on l'écoute en le touchant), **Aléatoire** (un son différent à chaque but) ou **Aucun son**. Sifflet de fin de match et vibrations activables. Écran pendant le match : garder l'écran allumé (oui par défaut) et baisser la luminosité après 30 s, 1 min (par défaut), 2 min sans toucher l'écran, ou jamais. Mèmes activables. État des autorisations nécessaires à l'alerte écran éteint, avec un bouton pour les donner. **Langue** : Français (par défaut) ou English, appliquée tout de suite. Tout est conservé dans la base. |
 | Sauvegarde | Réglages → Sauvegarde : **enregistrer** un fichier JSON dans un dossier du téléphone (Documents…), l'**envoyer** (Drive, e-mail, messagerie) ou **restaurer** un fichier. La restauration ajoute seulement les matchs absents : rien n'est supprimé ni modifié, un joueur de même surnom est rattaché au joueur existant, restaurer deux fois ne change rien. Le match en cours et les réglages ne sont pas sauvegardés. |
 
 Règles de comptage :
@@ -87,7 +88,7 @@ Puis :
 ## Tests
 
 ```bash
-pnpm test        # 221 tests : logique, base SQLite, parcours à l'écran
+pnpm test        # 233 tests : logique, base SQLite, parcours à l'écran
 pnpm typecheck   # vérification TypeScript
 pnpm lint        # ESLint (règles Expo + React Compiler)
 ```
@@ -192,6 +193,7 @@ src/
     new/duration.tsx        Durée
     match/[id]/index.tsx    Match en cours
     match/[id]/summary.tsx  Statistiques du match
+    match/[id]/photo.tsx    Photo de groupe
     history.tsx             Matchs précédents
     stats.tsx               Statistiques générales (buteurs, passeurs, général, duos)
     player/[id].tsx         Fiche joueur
@@ -208,6 +210,7 @@ src/
     keeper.ts               Gardien tournant : tour de garde calculé à partir du temps de jeu
     mvp.ts                  Homme du match
     trophies.ts             Trophées et avancement
+    memes.ts                Blagues des buts, choisies selon le score, sans répétition
     duos.ts                 Victoires par paire de coéquipiers
     evolution.ts            Buts match après match
     career.ts               Bilan d'un joueur (V/N/D, points, moyenne, forme), classements
@@ -231,6 +234,8 @@ src/
   features/                 Composants et hooks propres à un écran
     newMatch/               Brouillon du match (joueurs, équipes, durée)
     liveMatch/              useLiveMatch, saisie du but, passe, fautes, gardiens, tableau, listes
+    photo/                  Photo de groupe : prise de vue, fichier, carte à partager
+                            (expo-image-picker)
     stats/                  Graphique, trophées, duos, homme du match
     feedback/               Lecture des sons (expo-audio), vibrations, notification de fin
                             (expo-notifications)
@@ -247,6 +252,8 @@ src/
 __tests__/                  Tests (voir plus haut)
 assets/sounds/              Sons de l'application (WAV)
 scripts/generate_sounds.py  Fabrique ces sons (voir plus bas)
+assets/memes/               Dessins des mèmes (PNG)
+scripts/generate_memes.py   Fabrique ces dessins (voir plus bas)
 ```
 
 ### Modèle de données
@@ -255,7 +262,8 @@ scripts/generate_sounds.py  Fabrique ces sons (voir plus bas)
 - `matches` : `id` (UUID), `status` (`running` / `paused` / `finished`), `planned_duration_ms`,
   `started_at`, `ended_at`, `elapsed_before_pause_ms`, `running_since`, `played_duration_ms`,
   `end_reason` (`timer` / `manual`), noms des deux équipes, `extra_time_ms`, `half_time`,
-  `keeper_interval_min` (0 : pas de rappel), `mvp_player_id` (vide : calcul automatique).
+  `keeper_interval_min` (0 : pas de rappel), `mvp_player_id` (vide : calcul automatique),
+  `photo_file` (nom du fichier de la photo de groupe).
 - `match_players` : participants d'un match, avec leur équipe et le surnom affiché ce jour-là.
 - `goals` : `id` (UUID), `match_id`, `player_id`, `team` (équipe qui bénéficie du but),
   `elapsed_ms` (temps de jeu à l'appui sur BUT), `recorded_at` (heure réelle de l'appui),
@@ -305,6 +313,11 @@ minuteur est programmé pour l'instant précis de la fin.
   arcade, sifflet final) sont synthétisés par `scripts/generate_sounds.py` à partir de formes
   d'onde simples. Aucun enregistrement extérieur, donc aucun droit d'auteur. Le script recrée
   exactement les mêmes fichiers (`python3 scripts/generate_sounds.py`, nécessite numpy).
+- **Mèmes originaux** : les mèmes connus d'Internet reprennent des photos et des films protégés.
+  Les 9 dessins de l'application sont donc faits par `scripts/generate_memes.py` (nécessite Pillow),
+  et les 18 blagues sont dans `src/domain/memes.ts`, faciles à compléter.
+- **Appareil photo du téléphone** : la photo est prise avec l'application photo habituelle
+  (retardateur, grand angle…), pas avec un appareil photo refait dans Five.
 - **Alerte de fin écran éteint** : quand l'écran est éteint, l'application ne tourne plus. La fin
   est donc confiée au système : une notification locale est programmée pour l'heure exacte de fin,
   et reprogrammée à chaque pause, reprise ou but (elle affiche le score). Application à l'écran,
@@ -326,7 +339,7 @@ minuteur est programmé pour l'instant précis de la fin.
   `expo-audio` (sons), `expo-notifications` (alerte de fin écran éteint, locale uniquement),
   `expo-brightness` (luminosité baissée pendant le match), `react-native-view-shot` et
   `expo-sharing` (partage de l'image du match ; le module de partage de React Native ne sait
-  envoyer que du texte sur Android), `expo-file-system` (fichier de sauvegarde),
+  envoyer que du texte sur Android), `expo-file-system` (fichier de sauvegarde, photos), `expo-image-picker` (photo de groupe),
   `@expo/vector-icons` (icônes). Aucune autorisation micro : elle est explicitement retirée. Tests : `jest-expo`, `@testing-library/react-native`,
   `better-sqlite3`.
 
@@ -362,6 +375,8 @@ minuteur est programmé pour l'instant précis de la fin.
   automatisés. Aucun appareil iOS n'était disponible.
 - **Pas de modification des joueurs ou des équipes une fois le match lancé**, et pas de
   correction des buts après la fin du match (seulement pendant).
+- **Photos hors sauvegarde** : le fichier de sauvegarde contient les matchs, pas les photos de
+  groupe. Partage celles que tu veux garder avant de changer de téléphone.
 - **Pas de sauvegarde automatique** : désinstaller l'application efface ses données. Pense à
   enregistrer une sauvegarde avant (Réglages → Sauvegarde).
 - **Langue** : les noms d'équipes déjà enregistrés (« Équipe A ») ne sont pas traduits, ce sont des
