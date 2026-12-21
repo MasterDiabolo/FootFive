@@ -3,10 +3,12 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import * as clock from '@/domain/clock';
+import { buildEventRows } from '@/domain/events';
 import { formatMinute } from '@/domain/minute';
 import { formatMatchDate } from '@/domain/shareText';
 import { buildTimeline, rankScorers, summarizeMatch } from '@/domain/stats';
 import { getMatchDetails, initialDurationMinutes } from '@/data/matchRepository';
+import { EventList } from '@/features/liveMatch/EventList';
 import { ScoreHeader } from '@/features/liveMatch/ScoreHeader';
 import { Scoreboard } from '@/features/liveMatch/Scoreboard';
 import { draftFromMatch } from '@/features/newMatch/draft';
@@ -44,7 +46,7 @@ export default function SummaryScreen() {
     );
   }
 
-  const { match, players, goals } = details;
+  const { match, players, goals, events } = details;
   const played = match.playedDurationMs ?? clock.elapsedMs(match, openedAt);
   const summary = summarizeMatch(match, players, goals, played);
   const ranking = rankScorers(players, goals);
@@ -152,6 +154,8 @@ export default function SummaryScreen() {
           ))}
         </View>
       )}
+
+      <EventList rows={buildEventRows(match, players, events)} teamNames={teamNames} />
     </Screen>
   );
 }

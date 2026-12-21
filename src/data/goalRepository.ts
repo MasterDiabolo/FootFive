@@ -136,7 +136,7 @@ function canAssist(db: Db, goal: Goal, playerId: string): boolean {
   return teamOf(goal.playerId) === goal.team && teamOf(playerId) === goal.team;
 }
 
-function assertPlayerInMatch(db: Db, matchId: string, playerId: string) {
+export function assertPlayerInMatch(db: Db, matchId: string, playerId: string) {
   if (!getMatch(db, matchId)) throw new MatchError(t('Match introuvable.'));
   const inMatch = db.get('SELECT 1 FROM match_players WHERE match_id = ? AND player_id = ?', [
     matchId,

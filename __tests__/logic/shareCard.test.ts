@@ -44,7 +44,7 @@ describe('image de partage', () => {
       goal('l', 'B', 7 * MIN), // 08'
       goal('z', 'A', 30 * MIN), // 31', contre son camp de Zoé : compte pour les Verts
     ];
-    const card = buildShareCard({ match, players, goals }, 40 * MIN);
+    const card = buildShareCard({ match, players, goals, events: [] }, 40 * MIN);
     expect(card.teams[0]).toEqual({
       side: 'A',
       name: 'Verts',
@@ -68,7 +68,10 @@ describe('image de partage', () => {
 
   it('match nul, ex æquo et prolongation', () => {
     const goals = [goal('k', 'A', MIN), goal('l', 'B', 2 * MIN)];
-    const card = buildShareCard({ match: { ...match, extraTimeMs: 5 * MIN }, players, goals }, 45 * MIN);
+    const card = buildShareCard(
+      { match: { ...match, extraTimeMs: 5 * MIN }, players, goals, events: [] },
+      45 * MIN,
+    );
     expect(card.result).toBe('Match nul');
     expect(card.teams.map((t) => t.winner)).toEqual([false, false]);
     expect(card.topScorer).toBe('Kylian et Lucas · 1 but');
@@ -76,7 +79,7 @@ describe('image de partage', () => {
   });
 
   it('sans but : pas de meilleur buteur', () => {
-    const card = buildShareCard({ match, players, goals: [] }, 12 * MIN + 30_000);
+    const card = buildShareCard({ match, players, goals: [], events: [] }, 12 * MIN + 30_000);
     expect(card.topScorer).toBeNull();
     expect(card.teams.every((t) => t.scorers.length === 0)).toBe(true);
     expect(card.facts).toBe('12 min 30 s · 0 but · 4 joueurs');

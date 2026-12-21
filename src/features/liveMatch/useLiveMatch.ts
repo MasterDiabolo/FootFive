@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import * as clock from '@/domain/clock';
 import { halfTimeTimestamp } from '@/domain/halfTime';
+import { buildEventRows } from '@/domain/events';
 import { buildTimeline, rankScorers, teamScore } from '@/domain/stats';
-import type { Goal, MatchDetails, TeamSide } from '@/domain/types';
+import type { EventKind, Goal, MatchDetails, TeamSide } from '@/domain/types';
 import {
   addGoal,
   captureGoalMoment,
@@ -13,6 +14,7 @@ import {
   updateGoal,
   type GoalCapture,
 } from '@/data/goalRepository';
+import { addEvent, deleteEvent } from '@/data/eventRepository';
 import {
   extendMatch,
   finishExpiredMatch,
@@ -102,13 +104,14 @@ export function useLiveMatch(matchId: string) {
 
   const derived = useMemo(() => {
     if (!details) return undefined;
-    const { match: m, players, goals } = details;
+    const { match: m, players, goals, events } = details;
     return {
       elapsedMs: clock.elapsedMs(m, now),
       remainingMs: clock.remainingMs(m, now),
       ranking: rankScorers(players, goals),
       timeline: buildTimeline(m, players, goals),
       score: teamScore(goals),
+      events: buildEventRows(m, players, events),
     };
   }, [details, now]);
 
@@ -153,6 +156,17 @@ export function useLiveMatch(matchId: string) {
       },
       deleteGoal: (goalId: string) => {
         deleteGoal(db, goalId);
+        refresh();
+      },
+      addEvent: (capture: GoalCapture, playerId: string, kind: EventKind) => {
+        try {
+          addEvent(db, { matchId, playerId, kind, ...capture }, Date.now());
+        } finally {
+          refresh();
+        }
+      },
+      deleteEvent: (eventId: string) => {
+        deleteEvent(db, eventId);
         refresh();
       },
       restoreGoal: (goal: Goal) => {

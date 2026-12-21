@@ -7,7 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatDuration, formatElapsed, formatRemaining } from '@/domain/clock';
 import { formatMinute, goalMinuteLabel } from '@/domain/minute';
 import { dimDelayMs } from '@/domain/screen';
+import { EVENT_LABEL, type EventRow } from '@/domain/events';
 import type { TimelineRow } from '@/domain/stats';
+import type { EventKind } from '@/domain/types';
 import type { GoalCapture } from '@/data/goalRepository';
 import {
   createRematch,
@@ -16,6 +18,8 @@ import {
   initialDurationMinutes,
 } from '@/data/matchRepository';
 import { AssistSheet } from '@/features/liveMatch/AssistSheet';
+import { EventList } from '@/features/liveMatch/EventList';
+import { EventSheet } from '@/features/liveMatch/EventSheet';
 import { GoalList } from '@/features/liveMatch/GoalList';
 import { GoalSheet } from '@/features/liveMatch/GoalSheet';
 import { LastGoalBar } from '@/features/liveMatch/LastGoalBar';
@@ -51,8 +55,10 @@ export default function LiveMatchScreen() {
   const [sheet, setSheet] = useState<SheetState>(null);
   /** But dont on choisit le passeur, et dernier but annulé (à rétablir au besoin). */
   const [assistGoalId, setAssistGoalId] = useState<string | null>(null);
+  /** Instant de la faute ou du carton, figé à l'appui ; null : fenêtre fermée. */
+  const [eventAt, setEventAt] = useState<GoalCapture | null>(null);
   const [undone, setUndone] = useState<TimelineRow | null>(null);
-  const choosing = sheet !== null || assistGoalId !== null;
+  const choosing = sheet !== null || assistGoalId !== null || eventAt !== null;
   const { screen } = usePreferences();
   const db = useDb();
   const { setDraft } = useDraft();
@@ -106,6 +112,26 @@ export default function LiveMatchScreen() {
       showError(e);
     }
   };
+
+  const onSelectEvent = (playerId: string, kind: EventKind) => {
+    const capture = eventAt;
+    setEventAt(null);
+    if (!capture) return;
+    try {
+      actions.addEvent(capture, playerId, kind);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
+  const onDeleteEvent = (row: EventRow) =>
+    confirm({
+      title: t('Retirer de la liste ?'),
+      message: `${formatMinute(row.minute)} – ${row.nickname} · ${t(EVENT_LABEL[row.event.kind])}`,
+      confirmLabel: t('Retirer'),
+      destructive: true,
+      onConfirm: () => actions.deleteEvent(row.event.id),
+    });
 
   const onGoalPress = () => {
     // La minute est figée ICI, avant même l'ouverture de la liste des joueurs.
@@ -339,6 +365,7 @@ export default function LiveMatchScreen() {
             onAssist={(row) => (canAssist(row) ? setAssistGoalId(row.goal.id) : undefined)}
           />
         )}
+        <EventList rows={derived.events} teamNames={teamNames} onDelete={onDeleteEvent} />
       </ScrollView>
 
       <View style={styles.bottom}>
@@ -351,15 +378,29 @@ export default function LiveMatchScreen() {
           onRestore={onRestore}
           onDismiss={() => setUndone(null)}
         />
-        <Pressable
-          onPress={onGoalPress}
-          accessibilityRole="button"
-          accessibilityLabel={t('But ! Enregistrer un but')}
-          testID="goal-button"
-          style={({ pressed }) => [styles.goalBtn, pressed && styles.goalBtnPressed]}
-        >
-          <Text style={styles.goalText}>⚽ {t('BUT !')}</Text>
-        </Pressable>
+        <View style={styles.actions}>
+          <Pressable
+            onPress={onGoalPress}
+            accessibilityRole="button"
+            accessibilityLabel={t('But ! Enregistrer un but')}
+            testID="goal-button"
+            style={({ pressed }) => [styles.goalBtn, pressed && styles.goalBtnPressed]}
+          >
+            <Text style={styles.goalText} numberOfLines={1} adjustsFontSizeToFit>
+              ⚽ {t('BUT !')}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setEventAt(actions.captureGoal())}
+            accessibilityRole="button"
+            accessibilityLabel={t('Noter une faute ou un carton')}
+            testID="event-button"
+            style={({ pressed }) => [styles.eventBtn, pressed && styles.eventBtnPressed]}
+          >
+            <Text style={styles.eventIcon}>🟨</Text>
+            <Text style={styles.eventText}>{t('Faute')}</Text>
+          </Pressable>
+        </View>
       </View>
 
       <GoalSheet
@@ -377,6 +418,14 @@ export default function LiveMatchScreen() {
         players={players}
         onSelect={onSelectScorer}
         onCancel={() => setSheet(null)}
+      />
+      <EventSheet
+        visible={eventAt !== null}
+        minute={eventAt ? goalMinuteLabel(eventAt.elapsedMs, match.plannedDurationMs) : ''}
+        players={players}
+        teamNames={teamNames}
+        onSelect={onSelectEvent}
+        onCancel={() => setEventAt(null)}
       />
       <AssistSheet
         row={assistRow}
@@ -405,7 +454,22 @@ const useStyles = createThemedStyles((colors) => ({
   controls: { flexDirection: 'row', gap: spacing.md },
   middle: { padding: spacing.lg, gap: spacing.md },
   bottom: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
+  actions: { flexDirection: 'row', gap: spacing.md },
+  eventBtn: {
+    width: 72,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  eventBtnPressed: { backgroundColor: colors.border },
+  eventIcon: { fontSize: 26 },
+  eventText: { color: colors.text, fontSize: 13, fontWeight: '800' },
   goalBtn: {
+    flex: 1,
     minHeight: 110,
     borderRadius: radius.lg,
     backgroundColor: colors.accent,

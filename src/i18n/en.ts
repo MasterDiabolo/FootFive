@@ -333,4 +333,18 @@ export const en: Record<string, string> = {
   'Ajouter une passe décisive': 'Add an assist',
   'Annuler le dernier but': 'Undo the last goal',
   'passe de {name}': 'assist by {name}',
+  Faute: 'Foul',
+  'Carton jaune': 'Yellow card',
+  'Carton rouge': 'Red card',
+  'Le match est terminé : impossible d’ajouter une faute ou un carton.':
+    'The match is over: no foul or card can be added.',
+  'carton ou faute': 'card or foul',
+  'Faute ou carton à la {minute}': 'Foul or card in minute {minute}',
+  '{what} pour quel joueur ?': '{what} for which player?',
+  'Fautes et cartons': 'Fouls and cards',
+  'Fautes : {teamA} {foulsA}, {teamB} {foulsB}': 'Fouls: {teamA} {foulsA}, {teamB} {foulsB}',
+  'Retirer : {what}, {name}': 'Remove: {what}, {name}',
+  'Retirer de la liste ?': 'Remove from the list?',
+  Retirer: 'Remove',
+  'Noter une faute ou un carton': 'Record a foul or a card',
 };

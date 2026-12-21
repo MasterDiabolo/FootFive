@@ -1,5 +1,7 @@
+import { EVENT_KINDS } from '@/domain/events';
 import { HALF_TIME_STATES } from '@/domain/halfTime';
 import { cleanNickname, nicknameKey } from '@/domain/nickname';
+import type { EventKind } from '@/domain/types';
 import { msg, t } from '@/i18n/i18n';
 
 import type { Db } from './db';
@@ -16,7 +18,7 @@ import { SCHEMA_VERSION } from './migrations';
  */
 
 export const BACKUP_FORMAT = 'five-backup';
-/** v1 : sans passes décisives. Une sauvegarde v1 se restaure toujours. */
+/** v1 : sans passes décisives, fautes ni cartons. Une sauvegarde v1 se restaure toujours. */
 export const BACKUP_VERSION = 2;
 
 export interface BackupPlayer {
@@ -58,6 +60,15 @@ export interface BackupGoal {
   assistPlayerId: string | null;
 }
 
+export interface BackupEvent {
+  id: string;
+  matchId: string;
+  playerId: string;
+  kind: EventKind;
+  elapsedMs: number;
+  recordedAt: number;
+}
+
 export interface Backup {
   format: typeof BACKUP_FORMAT;
   version: typeof BACKUP_VERSION;
@@ -68,6 +79,7 @@ export interface Backup {
   matches: BackupMatch[];
   matchPlayers: BackupMatchPlayer[];
   goals: BackupGoal[];
+  events: BackupEvent[];
 }
 
 export class BackupError extends Error {}
@@ -101,6 +113,12 @@ export function exportBackup(db: Db, now: number): Backup {
               g.assist_player_id AS assistPlayerId
          FROM goals g JOIN matches m ON m.id = g.match_id
         WHERE m.status = 'finished' ORDER BY m.started_at, g.elapsed_ms, g.id`,
+    ),
+    events: db.all<BackupEvent>(
+      `SELECT e.id, e.match_id AS matchId, e.player_id AS playerId, e.kind, e.elapsed_ms AS elapsedMs,
+              e.recorded_at AS recordedAt
+         FROM match_events e JOIN matches m ON m.id = e.match_id
+        WHERE m.status = 'finished' ORDER BY m.started_at, e.elapsed_ms, e.id`,
     ),
   };
 }
@@ -207,6 +225,19 @@ export function parseBackup(text: string): Backup {
     return { ...g, assistPlayerId: g.assistPlayerId ?? null } as unknown as BackupGoal;
   });
 
+  const events = (data.events === undefined ? [] : list(data, 'events')).map((e) => {
+    check(
+      str(e.id) &&
+        matchIds.has(e.matchId as string) &&
+        playerIds.has(e.playerId as string) &&
+        (EVENT_KINDS as readonly unknown[]).includes(e.kind) &&
+        int(e.elapsedMs) &&
+        int(e.recordedAt),
+      msg('carton ou faute'),
+    );
+    return e as unknown as BackupEvent;
+  });
+
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
@@ -216,6 +247,7 @@ export function parseBackup(text: string): Backup {
     matches,
     matchPlayers,
     goals,
+    events,
   };
 }
 
@@ -247,7 +279,7 @@ export function importBackup(db: Db, backup: Backup): ImportResult {
     });
     const newMatchIds = new Set(newMatches.map((m) => m.id));
     const used = new Set(
-      [...backup.matchPlayers, ...backup.goals]
+      [...backup.matchPlayers, ...backup.goals, ...backup.events]
         .filter((r) => newMatchIds.has(r.matchId))
         .flatMap((r) =>
           'assistPlayerId' in r && r.assistPlayerId ? [r.playerId, r.assistPlayerId] : [r.playerId],
@@ -325,6 +357,14 @@ export function importBackup(db: Db, backup: Backup): ImportResult {
         ],
       );
       result.goalsAdded += added.changes;
+    }
+    for (const e of backup.events) {
+      if (!newMatchIds.has(e.matchId)) continue;
+      db.run(
+        `INSERT OR IGNORE INTO match_events (id, match_id, player_id, kind, elapsed_ms, recorded_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [e.id, e.matchId, playerMap.get(e.playerId)!, e.kind, e.elapsedMs, e.recordedAt],
+      );
     }
     return result;
   });

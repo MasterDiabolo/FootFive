@@ -71,6 +71,18 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE goals ADD COLUMN assist_player_id TEXT REFERENCES players(id);
   `,
+  // v6 : fautes et cartons
+  `
+  CREATE TABLE match_events (
+    id TEXT PRIMARY KEY NOT NULL,
+    match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    player_id TEXT NOT NULL REFERENCES players(id),
+    kind TEXT NOT NULL CHECK (kind IN ('foul', 'yellow', 'red')),
+    elapsed_ms INTEGER NOT NULL CHECK (elapsed_ms >= 0),
+    recorded_at INTEGER NOT NULL
+  );
+  CREATE INDEX match_events_match_idx ON match_events(match_id, elapsed_ms);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

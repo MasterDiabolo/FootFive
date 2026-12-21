@@ -58,10 +58,23 @@ export interface Goal {
   assistPlayerId: string | null;
 }
 
+export type EventKind = 'foul' | 'yellow' | 'red';
+
+/** Faute ou carton d'un joueur pendant un match. */
+export interface MatchEvent {
+  id: string;
+  matchId: string;
+  playerId: string;
+  kind: EventKind;
+  elapsedMs: number;
+  recordedAt: number;
+}
+
 export interface MatchDetails {
   match: Match;
   players: MatchPlayer[];
   goals: Goal[];
+  events: MatchEvent[];
 }
 
 export const otherTeam = (team: TeamSide): TeamSide => (team === 'A' ? 'B' : 'A');

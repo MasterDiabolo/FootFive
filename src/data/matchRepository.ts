@@ -3,9 +3,11 @@ import { halfTimePoint, isHalfTimeDue, parseHalfTimeState } from '@/domain/halfT
 import { cleanTeamName } from '@/domain/teams';
 import type {
   EndReason,
+  EventKind,
   Goal,
   Match,
   MatchDetails,
+  MatchEvent,
   MatchPlayer,
   MatchStatus,
   TeamSide,
@@ -88,6 +90,24 @@ export const toGoal = (r: GoalRow): Goal => ({
   assistPlayerId: r.assist_player_id,
 });
 
+interface EventRowDb {
+  id: string;
+  match_id: string;
+  player_id: string;
+  kind: EventKind;
+  elapsed_ms: number;
+  recorded_at: number;
+}
+
+const toEvent = (r: EventRowDb): MatchEvent => ({
+  id: r.id,
+  matchId: r.match_id,
+  playerId: r.player_id,
+  kind: r.kind,
+  elapsedMs: r.elapsed_ms,
+  recordedAt: r.recorded_at,
+});
+
 export interface NewMatchInput {
   players: { nickname: string; team: TeamSide }[];
   durationMinutes: number;
@@ -155,7 +175,10 @@ export function getMatchDetails(db: Db, id: string): MatchDetails | undefined {
   const goals = db
     .all<GoalRow>('SELECT * FROM goals WHERE match_id = ? ORDER BY elapsed_ms, recorded_at', [id])
     .map(toGoal);
-  return { match, players, goals };
+  const events = db
+    .all<EventRowDb>('SELECT * FROM match_events WHERE match_id = ? ORDER BY elapsed_ms, recorded_at', [id])
+    .map(toEvent);
+  return { match, players, goals, events };
 }
 
 /** Match non terminé le plus récent (à reprendre après une fermeture de l'application). */

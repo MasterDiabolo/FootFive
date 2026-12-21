@@ -92,7 +92,7 @@ describe('score et historique', () => {
   });
 
   it('produit un texte de partage lisible', () => {
-    const text = buildShareText({ match, players, goals }, 40 * MIN);
+    const text = buildShareText({ match, players, goals, events: [] }, 40 * MIN);
     expect(text).toContain('Verts 4 – 1 Blancs');
     expect(text).toContain('Victoire : Verts');
     expect(text).toContain('1. Kylian (Verts) : 3 buts');

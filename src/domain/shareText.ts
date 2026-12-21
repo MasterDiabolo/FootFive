@@ -1,4 +1,5 @@
 import { formatDuration } from './clock';
+import { buildEventRows, EVENT_ICON } from './events';
 import { formatMinute } from './minute';
 import { assistsLabel, buildTimeline, goalsLabel, playersLabel, rankScorers, teamScore } from './stats';
 import type { MatchDetails } from './types';
@@ -24,7 +25,10 @@ export function formatMatchDate(timestamp: number): string {
 }
 
 /** Récapitulatif texte du match, pour la fonction de partage du téléphone. */
-export function buildShareText({ match, players, goals }: MatchDetails, playedDurationMs: number): string {
+export function buildShareText(
+  { match, players, goals, events }: MatchDetails,
+  playedDurationMs: number,
+): string {
   const score = teamScore(goals);
   const ranking = rankScorers(players, goals);
   const timeline = buildTimeline(match, players, goals);
@@ -65,6 +69,12 @@ export function buildShareText({ match, players, goals }: MatchDetails, playedDu
         `${formatMinute(row.minute)} – ${row.nickname}${csc}${assist} · ${row.score.A}-${row.score.B}`,
       );
     }
+  }
+  const cards = buildEventRows(match, players, events).filter((r) => r.event.kind !== 'foul');
+  if (cards.length > 0) {
+    lines.push('');
+    for (const r of cards)
+      lines.push(`${EVENT_ICON[r.event.kind]} ${formatMinute(r.minute)} – ${r.nickname}`);
   }
   return lines.join('\n');
 }
