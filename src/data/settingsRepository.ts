@@ -57,12 +57,13 @@ export function setSoundPreferences(db: Db, changes: Partial<SoundPreferences>):
   });
 }
 
-const SCREEN_KEYS = { keepAwake: 'keepAwake', dimAfterSec: 'dimAfterSec' } as const;
+const SCREEN_KEYS = { keepAwake: 'keepAwake', dimAfterSec: 'dimAfterSec', memes: 'memes' } as const;
 
 export function getScreenPreferences(db: Db): ScreenPreferences {
   return {
     keepAwake: parseFlag(getSetting(db, SCREEN_KEYS.keepAwake), DEFAULT_SCREEN_PREFERENCES.keepAwake),
     dimAfterSec: parseDimDelay(getSetting(db, SCREEN_KEYS.dimAfterSec)),
+    memes: parseFlag(getSetting(db, SCREEN_KEYS.memes), DEFAULT_SCREEN_PREFERENCES.memes),
   };
 }
 
@@ -71,5 +72,6 @@ export function setScreenPreferences(db: Db, changes: Partial<ScreenPreferences>
     if (changes.keepAwake !== undefined) setSetting(db, SCREEN_KEYS.keepAwake, formatFlag(changes.keepAwake));
     if (changes.dimAfterSec !== undefined)
       setSetting(db, SCREEN_KEYS.dimAfterSec, String(changes.dimAfterSec));
+    if (changes.memes !== undefined) setSetting(db, SCREEN_KEYS.memes, formatFlag(changes.memes));
   });
 }

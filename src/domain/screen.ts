@@ -11,11 +11,14 @@ export interface ScreenPreferences {
   keepAwake: boolean;
   /** Sans toucher l'écran pendant ce délai, la luminosité passe au minimum. 0 : jamais. */
   dimAfterSec: DimDelay;
+  /** Un mème s'affiche quelques secondes à chaque but. */
+  memes: boolean;
 }
 
 export const DEFAULT_SCREEN_PREFERENCES: ScreenPreferences = {
   keepAwake: true,
   dimAfterSec: 60,
+  memes: true,
 };
 
 export function parseDimDelay(value: string | undefined): DimDelay {
@@ -36,7 +39,7 @@ export function dimDelayLabel(delay: DimDelay): string {
  * Délai effectif de mise en veille de la luminosité pendant le match, en millisecondes.
  * null : pas de baisse (écran laissé au système, réglage « Jamais », ou match terminé).
  */
-export function dimDelayMs(prefs: ScreenPreferences, matchOver: boolean): number | null {
+export function dimDelayMs(prefs: Omit<ScreenPreferences, 'memes'>, matchOver: boolean): number | null {
   if (matchOver || !prefs.keepAwake || prefs.dimAfterSec === 0) return null;
   return prefs.dimAfterSec * 1000;
 }

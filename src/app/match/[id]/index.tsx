@@ -1,10 +1,11 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatDuration, formatElapsed, formatRemaining } from '@/domain/clock';
+import { memeMoment, pickMeme } from '@/domain/memes';
 import { formatMinute, goalMinuteLabel } from '@/domain/minute';
 import { dimDelayMs } from '@/domain/screen';
 import { EVENT_LABEL, type EventRow } from '@/domain/events';
@@ -23,6 +24,7 @@ import { EventSheet } from '@/features/liveMatch/EventSheet';
 import { GoalList } from '@/features/liveMatch/GoalList';
 import { GoalSheet } from '@/features/liveMatch/GoalSheet';
 import { KeeperBar } from '@/features/liveMatch/KeeperBar';
+import { MemeOverlay, type ShownMeme } from '@/features/liveMatch/MemeOverlay';
 import { LastGoalBar } from '@/features/liveMatch/LastGoalBar';
 import { Scoreboard } from '@/features/liveMatch/Scoreboard';
 import { TeamScoreboard } from '@/features/liveMatch/TeamScoreboard';
@@ -59,6 +61,10 @@ export default function LiveMatchScreen() {
   /** Instant de la faute ou du carton, figé à l'appui ; null : fenêtre fermée. */
   const [eventAt, setEventAt] = useState<GoalCapture | null>(null);
   const [undone, setUndone] = useState<TimelineRow | null>(null);
+  const [meme, setMeme] = useState<ShownMeme | null>(null);
+  const closeMeme = useCallback(() => setMeme(null), []);
+  /** Mèmes déjà montrés pendant ce match, pour varier. */
+  const seenMemes = useRef<string[]>([]);
   const choosing = sheet !== null || assistGoalId !== null || eventAt !== null;
   const { screen } = usePreferences();
   const db = useDb();
@@ -99,7 +105,22 @@ export default function LiveMatchScreen() {
     }
   };
 
+  const showMeme = (playerId: string, team: 'A' | 'B') => {
+    const scorer = players.find((p) => p.playerId === playerId);
+    if (!screen.memes || !scorer) return;
+    const score = { ...derived.score, [team]: derived.score[team] + 1 };
+    const next = pickMeme(memeMoment(score, team, scorer.team !== team), seenMemes.current);
+    seenMemes.current.push(next.id);
+    setMeme({
+      key: String(seenMemes.current.length),
+      meme: next,
+      name: scorer.nickname,
+      team: teamNames[team],
+    });
+  };
+
   const onUndo = (row: TimelineRow) => {
+    closeMeme();
     actions.deleteGoal(row.goal.id);
     setUndone(row);
   };
@@ -146,8 +167,10 @@ export default function LiveMatchScreen() {
     if (!current) return;
     setUndone(null);
     try {
-      if (current.kind === 'new') actions.addGoal(current.capture, playerId, team);
-      else actions.correctGoal(current.row.goal.id, playerId, team);
+      if (current.kind === 'new') {
+        actions.addGoal(current.capture, playerId, team);
+        showMeme(playerId, team);
+      } else actions.correctGoal(current.row.goal.id, playerId, team);
     } catch (e) {
       showError(e);
     }
@@ -354,22 +377,25 @@ export default function LiveMatchScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.middle}>
-        <SectionTitle>{t('Buteurs')}</SectionTitle>
-        <Scoreboard rows={derived.ranking} compact />
-        <SectionTitle>{t('Derniers buts')}</SectionTitle>
-        {derived.timeline.length === 0 ? (
-          <Muted>{t('Aucun but pour l’instant. Appuie sur BUT ! dès qu’un but est marqué.')}</Muted>
-        ) : (
-          <GoalList
-            rows={derived.timeline}
-            onEdit={(row) => setSheet({ kind: 'edit', row })}
-            onDelete={onDeleteGoal}
-            onAssist={(row) => (canAssist(row) ? setAssistGoalId(row.goal.id) : undefined)}
-          />
-        )}
-        <EventList rows={derived.events} teamNames={teamNames} onDelete={onDeleteEvent} />
-      </ScrollView>
+      <View style={styles.flex}>
+        <ScrollView contentContainerStyle={styles.middle}>
+          <SectionTitle>{t('Buteurs')}</SectionTitle>
+          <Scoreboard rows={derived.ranking} compact />
+          <SectionTitle>{t('Derniers buts')}</SectionTitle>
+          {derived.timeline.length === 0 ? (
+            <Muted>{t('Aucun but pour l’instant. Appuie sur BUT ! dès qu’un but est marqué.')}</Muted>
+          ) : (
+            <GoalList
+              rows={derived.timeline}
+              onEdit={(row) => setSheet({ kind: 'edit', row })}
+              onDelete={onDeleteGoal}
+              onAssist={(row) => (canAssist(row) ? setAssistGoalId(row.goal.id) : undefined)}
+            />
+          )}
+          <EventList rows={derived.events} teamNames={teamNames} onDelete={onDeleteEvent} />
+        </ScrollView>
+        {meme ? <MemeOverlay key={meme.key} shown={meme} onClose={closeMeme} /> : null}
+      </View>
 
       <View style={styles.bottom}>
         <LastGoalBar

@@ -156,7 +156,7 @@ test('réglages : délai de baisse et maintien de l’écran enregistrés, optio
   expect(screen.getByTestId('dim-120')).toBeSelected();
   expect(getScreenPreferences(mockDb).dimAfterSec).toBe(120);
   await fireEvent.press(screen.getByTestId('keep-awake'));
-  expect(getScreenPreferences(mockDb)).toEqual({ keepAwake: false, dimAfterSec: 120 });
+  expect(getScreenPreferences(mockDb)).toMatchObject({ keepAwake: false, dimAfterSec: 120 });
   expect(screen.queryByTestId('dim-60')).toBeNull();
 });
 

@@ -146,6 +146,14 @@ export default function SettingsScreen() {
             onChange={(keepAwake) => updateScreen({ keepAwake })}
             testID="keep-awake"
           />
+          <SwitchRow
+            label={t('Mème à chaque but')}
+            description={t('Un dessin s’affiche quelques secondes, sans bloquer le bouton BUT.')}
+            icon="happy"
+            value={screen.memes}
+            onChange={(memes) => updateScreen({ memes })}
+            testID="memes"
+          />
         </SettingsGroup>
         {screen.keepAwake ? (
           <>
