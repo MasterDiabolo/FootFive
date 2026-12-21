@@ -15,6 +15,12 @@ export interface PlayerMatchRecord {
   /** Buts marqués pour son équipe (les buts contre son camp n'y sont pas). */
   goals: number;
   ownGoals: number;
+  assists: number;
+  fouls: number;
+  yellowCards: number;
+  redCards: number;
+  /** Homme du match choisi par les joueurs pour ce match, ou null. */
+  mvpVote: string | null;
 }
 
 export type MatchResult = 'win' | 'draw' | 'loss';
@@ -41,6 +47,10 @@ export interface Career {
   losses: number;
   goals: number;
   ownGoals: number;
+  assists: number;
+  fouls: number;
+  yellowCards: number;
+  redCards: number;
   points: number;
   /** Buts par match joué. */
   goalsPerMatch: number;
@@ -64,7 +74,8 @@ export function computeCareer(
   const wins = count('win');
   const draws = count('draw');
   const losses = count('loss');
-  const goals = sorted.reduce((sum, r) => sum + r.goals, 0);
+  const total = (of: (r: PlayerMatchRecord) => number) => sorted.reduce((sum, r) => sum + of(r), 0);
+  const goals = total((r) => r.goals);
   const matches = sorted.length;
   return {
     playerId,
@@ -74,7 +85,11 @@ export function computeCareer(
     draws,
     losses,
     goals,
-    ownGoals: sorted.reduce((sum, r) => sum + r.ownGoals, 0),
+    ownGoals: total((r) => r.ownGoals),
+    assists: total((r) => r.assists),
+    fouls: total((r) => r.fouls),
+    yellowCards: total((r) => r.yellowCards),
+    redCards: total((r) => r.redCards),
     points: wins * POINTS.win + draws * POINTS.draw,
     goalsPerMatch: matches === 0 ? 0 : goals / matches,
     winRate: matches === 0 ? 0 : wins / matches,
@@ -121,6 +136,12 @@ export function rankScorers(careers: readonly Career[]): Ranked<Career>[] {
     (a, b) => b.goals - a.goals || b.goalsPerMatch - a.goalsPerMatch || byName(a, b),
   );
   return rankBy(sorted, (c) => `${c.goals}`);
+}
+
+/** Classement des passeurs : passes décisives, puis moins de matchs, puis nom. */
+export function rankAssists(careers: readonly Career[]): Ranked<Career>[] {
+  const sorted = [...careers].sort((a, b) => b.assists - a.assists || a.matches - b.matches || byName(a, b));
+  return rankBy(sorted, (c) => `${c.assists}`);
 }
 
 /**

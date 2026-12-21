@@ -1,6 +1,7 @@
 import { formatDuration } from './clock';
 import { formatMinute } from './minute';
 import { formatMatchDate } from './shareText';
+import { matchMvps } from './mvp';
 import { joinNames } from './career';
 import { buildTimeline, goalsLabel, playersLabel, rankScorers, teamScore } from './stats';
 import type { MatchDetails, TeamSide } from './types';
@@ -31,12 +32,13 @@ export interface ShareCardData {
   facts: string;
   /** Meilleur(s) buteur(s) du match, ou null si personne n'a marqué. */
   topScorer: string | null;
+  /** Homme(s) du match, ou null. */
+  mvp: string | null;
 }
 
-export function buildShareCard(
-  { match, players, goals }: MatchDetails,
-  playedDurationMs: number,
-): ShareCardData {
+export function buildShareCard(details: MatchDetails, playedDurationMs: number): ShareCardData {
+  const { match, players, goals } = details;
+  const mvps = matchMvps(details);
   const score = teamScore(goals);
   const timeline = buildTimeline(match, players, goals);
   const teamName = (side: TeamSide) => (side === 'A' ? match.teamAName : match.teamBName);
@@ -87,5 +89,6 @@ export function buildShareCard(
         : t('Victoire : {team}', { team: teamName(score.A > score.B ? 'A' : 'B') }),
     facts: `${duration} · ${goalsLabel(goals.length)} · ${playersLabel(players.length)}`,
     topScorer,
+    mvp: mvps.length === 0 ? null : joinNames(mvps.map((p) => p.nickname)),
   };
 }

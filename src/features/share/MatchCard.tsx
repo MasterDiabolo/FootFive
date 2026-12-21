@@ -49,6 +49,14 @@ export function MatchCard({ data, ref }: { data: ShareCardData; ref?: Ref<ViewHa
         </View>
       ) : null}
 
+      {data.mvp ? (
+        <Text style={styles.mvp} testID="match-card-mvp">
+          ⭐ {t('Homme du match')}
+          {t(' : ')}
+          {data.mvp}
+        </Text>
+      ) : null}
+
       <Text style={styles.facts} testID="match-card-facts">
         {data.facts}
       </Text>
@@ -142,5 +150,6 @@ const styles = StyleSheet.create({
   },
   topScorerLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 1.5 },
   topScorerName: { color: colors.text, fontSize: 18, fontWeight: '800', textAlign: 'center' },
+  mvp: { color: colors.text, fontSize: 16, fontWeight: '800', textAlign: 'center' },
   facts: { color: colors.textMuted, fontSize: 14, textAlign: 'center' },
 });

@@ -39,6 +39,11 @@ const rec = (
   scoreAgainst,
   goals,
   ownGoals,
+  assists: 0,
+  fouls: 0,
+  yellowCards: 0,
+  redCards: 0,
+  mvpVote: null,
 });
 
 const career = (nickname: string, c: Partial<Career>): Career => ({
@@ -50,6 +55,10 @@ const career = (nickname: string, c: Partial<Career>): Career => ({
   losses: 0,
   goals: 0,
   ownGoals: 0,
+  assists: 0,
+  fouls: 0,
+  yellowCards: 0,
+  redCards: 0,
   points: 0,
   goalsPerMatch: 0,
   winRate: 0,

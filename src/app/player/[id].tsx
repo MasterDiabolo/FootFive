@@ -12,9 +12,13 @@ import {
   resultOf,
   type MatchResult,
 } from '@/domain/career';
+import { goalEvolution } from '@/domain/evolution';
 import { formatMatchDate } from '@/domain/shareText';
 import { goalsLabel, playersLabel } from '@/domain/stats';
 import { getPlayerProfile, type PlayerProfile } from '@/data/statsRepository';
+import { DuoList } from '@/features/stats/DuoList';
+import { GoalChart } from '@/features/stats/GoalChart';
+import { TrophyGrid } from '@/features/stats/TrophyGrid';
 import { useDb } from '@/hooks/DbContext';
 import { AppButton } from '@/ui/AppButton';
 import { EmptyState } from '@/ui/EmptyState';
@@ -77,7 +81,25 @@ export default function PlayerScreen() {
             <StatTile label={t('Points (V 3, N 1)')} value={String(career.points)} />
             <StatTile label={t('Record sur un match')} value={goalsLabel(career.bestMatchGoals)} />
             <StatTile label={t('Buts contre son camp')} value={String(career.ownGoals)} />
+            <StatTile label={t('Passes décisives')} value={String(career.assists)} />
+            <StatTile label={t('Homme du match')} value={String(profile.mvpCount)} />
+            <StatTile label={t('Fautes')} value={String(career.fouls)} />
+            <StatTile label={t('Cartons')} value={`🟨 ${career.yellowCards}  🟥 ${career.redCards}`} />
           </View>
+
+          <SectionTitle>{t('Buts match après match')}</SectionTitle>
+          <GoalChart points={goalEvolution(records)} />
+
+          <SectionTitle>
+            {t('Trophées ({n} sur {total})', {
+              n: profile.trophies.filter((x) => x.wonIn !== null).length,
+              total: profile.trophies.length,
+            })}
+          </SectionTitle>
+          <TrophyGrid trophies={profile.trophies} />
+
+          <SectionTitle>{t('Ses meilleurs duos')}</SectionTitle>
+          <DuoList duos={profile.duos.slice(0, 3)} focus={career.playerId} />
 
           <SectionTitle>{t('Forme (derniers matchs)')}</SectionTitle>
           <View

@@ -14,6 +14,7 @@ import {
 } from '@/domain/career';
 import { goalsLabel } from '@/domain/stats';
 import { getGlobalStats, type GlobalStats } from '@/data/statsRepository';
+import { DuoList } from '@/features/stats/DuoList';
 import { useDb } from '@/hooks/DbContext';
 import { EmptyState } from '@/ui/EmptyState';
 import { Screen } from '@/ui/Screen';
@@ -23,7 +24,8 @@ import { font, radius, spacing } from '@/ui/theme';
 import { createThemedStyles, useTheme } from '@/ui/ThemeContext';
 import { msg, t } from '@/i18n/i18n';
 
-type Tab = 'scorers' | 'general';
+type Ranking = 'scorers' | 'assists' | 'general';
+type Tab = Ranking | 'duos';
 
 interface Column {
   label: string;
@@ -32,11 +34,16 @@ interface Column {
   width?: number;
 }
 
-const COLUMNS: Record<Tab, Column[]> = {
+const COLUMNS: Record<Ranking, Column[]> = {
   scorers: [
     { label: msg('MJ'), value: (c) => String(c.matches) },
     { label: msg('Moy.'), value: (c) => formatAverage(c.goalsPerMatch) },
     { label: msg('Buts'), value: (c) => String(c.goals), strong: true },
+  ],
+  assists: [
+    { label: msg('MJ'), value: (c) => String(c.matches) },
+    { label: msg('Moy.'), value: (c) => formatAverage(c.matches === 0 ? 0 : c.assists / c.matches) },
+    { label: msg('Passes'), value: (c) => String(c.assists), strong: true, width: 60 },
   ],
   general: [
     { label: msg('MJ'), value: (c) => String(c.matches), width: 36 },
@@ -45,6 +52,18 @@ const COLUMNS: Record<Tab, Column[]> = {
     { label: msg('Pts'), value: (c) => String(c.points), strong: true, width: 40 },
   ],
 };
+
+const HELP: Record<Tab, string> = {
+  scorers: msg(
+    'Buts marqués pour son équipe (les buts contre son camp ne comptent pas). Moy. : buts par match.',
+  ),
+  assists: msg('Passes décisives ajoutées après un but. Moy. : passes par match.'),
+  general: msg('Victoire 3 points, nul 1, défaite 0. À égalité : taux de victoire, puis buts.'),
+  duos: msg('Les joueurs qui ont gagné le plus de matchs dans la même équipe.'),
+};
+
+/** Dix joueurs font déjà 45 duos : on ne montre que les meilleurs. */
+const MAX_DUOS = 20;
 
 export default function StatsScreen() {
   const styles = useStyles();
@@ -67,7 +86,7 @@ export default function StatsScreen() {
   }
 
   const best = topScorers(stats.careers);
-  const rows = tab === 'scorers' ? stats.scorers : stats.general;
+  const rankings = { scorers: stats.scorers, assists: stats.passers, general: stats.general };
 
   return (
     <Screen>
@@ -112,22 +131,29 @@ export default function StatsScreen() {
           id="scorers"
         />
         <TabButton
-          label={t('Classement général')}
+          label={t('Passeurs')}
+          active={tab === 'assists'}
+          onPress={() => setTab('assists')}
+          id="assists"
+        />
+        <TabButton
+          label={t('Général')}
           active={tab === 'general'}
           onPress={() => setTab('general')}
           id="general"
         />
+        <TabButton label={t('Duos')} active={tab === 'duos'} onPress={() => setTab('duos')} id="duos" />
       </View>
-      <Muted>
-        {tab === 'scorers'
-          ? t(
-              'Buts marqués pour son équipe (les buts contre son camp ne comptent pas). Moy. : buts par match.',
-            )
-          : t('Victoire 3 points, nul 1, défaite 0. À égalité : taux de victoire, puis buts.')}
-      </Muted>
+      <Muted>{t(HELP[tab])}</Muted>
 
-      <RankingTable rows={rows} columns={COLUMNS[tab]} testID={`ranking-${tab}`} />
-      <Muted>{t('Touche un joueur pour ouvrir sa fiche.')}</Muted>
+      {tab === 'duos' ? (
+        <DuoList duos={stats.duos.slice(0, MAX_DUOS)} />
+      ) : (
+        <>
+          <RankingTable rows={rankings[tab]} columns={COLUMNS[tab]} testID={`ranking-${tab}`} />
+          <Muted>{t('Touche un joueur pour ouvrir sa fiche.')}</Muted>
+        </>
+      )}
     </Screen>
   );
 }
@@ -252,10 +278,10 @@ const useStyles = createThemedStyles((colors) => ({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.xs,
   },
   tabActive: { backgroundColor: colors.primary },
-  tabText: { color: colors.textMuted, fontSize: 15, fontWeight: '800' },
+  tabText: { color: colors.textMuted, fontSize: 14, fontWeight: '800' },
   tabTextActive: { color: colors.onPrimary },
   table: {
     backgroundColor: colors.surface,

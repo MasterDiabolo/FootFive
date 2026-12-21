@@ -34,6 +34,7 @@ interface MatchRow {
   extra_time_ms: number;
   half_time: string;
   keeper_interval_min: number;
+  mvp_player_id: string | null;
 }
 
 interface MatchPlayerRow {
@@ -71,6 +72,7 @@ const toMatch = (r: MatchRow): Match => ({
   extraTimeMs: r.extra_time_ms,
   halfTime: parseHalfTimeState(r.half_time),
   keeperMinutes: r.keeper_interval_min,
+  mvpPlayerId: r.mvp_player_id,
 });
 
 const toMatchPlayer = (r: MatchPlayerRow): MatchPlayer => ({
@@ -385,11 +387,24 @@ export function extendMatch(db: Db, matchId: string, minutes: number, now: numbe
   db.run(
     `UPDATE matches SET status = 'running', planned_duration_ms = ?, elapsed_before_pause_ms = ?,
             running_since = ?, ended_at = NULL, played_duration_ms = NULL, end_reason = NULL,
-            extra_time_ms = extra_time_ms + ?
+            extra_time_ms = extra_time_ms + ?, mvp_player_id = NULL
       WHERE id = ?`,
     [played + extra, played, now, extra, matchId],
   );
   return requireMatch(db, matchId);
+}
+
+/** Homme du match choisi par les joueurs ; null pour revenir au calcul automatique. */
+export function setMatchMvp(db: Db, matchId: string, playerId: string | null): void {
+  const match = requireMatch(db, matchId);
+  if (match.status !== 'finished') throw new MatchError(t('Ce match n’est pas terminé.'));
+  if (
+    playerId !== null &&
+    !db.get('SELECT 1 FROM match_players WHERE match_id = ? AND player_id = ?', [matchId, playerId])
+  ) {
+    throw new MatchError(t('Ce joueur ne participe pas au match.'));
+  }
+  db.run('UPDATE matches SET mvp_player_id = ? WHERE id = ?', [playerId, matchId]);
 }
 
 /** Supprime un match ; ses participants et ses buts partent avec (ON DELETE CASCADE). */

@@ -1,12 +1,16 @@
 import {
   computeCareer,
   computeCareers,
+  rankAssists,
   rankGeneral,
   rankScorers,
   type Career,
   type PlayerMatchRecord,
   type Ranked,
 } from '@/domain/career';
+import { computeDuos, type Duo } from '@/domain/duos';
+import { mvpsByMatch } from '@/domain/mvp';
+import { computeTrophies, type PlayerTrophy, type TrophyDefinition } from '@/domain/trophies';
 import type { TeamSide } from '@/domain/types';
 
 import type { Db } from './db';
@@ -30,6 +34,8 @@ export interface GlobalStats {
   careers: Career[];
   scorers: Ranked<Career>[];
   general: Ranked<Career>[];
+  passers: Ranked<Career>[];
+  duos: Duo[];
 }
 
 interface RecordRow {
@@ -44,17 +50,30 @@ interface RecordRow {
   score_b: number;
   goals: number;
   own_goals: number;
+  assists: number;
+  fouls: number;
+  yellow_cards: number;
+  red_cards: number;
+  mvp_player_id: string | null;
 }
 
 const RECORDS_SQL = `
   SELECT mp.match_id, mp.player_id, p.nickname, m.started_at, mp.team,
-         m.team_a_name, m.team_b_name,
+         m.team_a_name, m.team_b_name, m.mvp_player_id,
          (SELECT COUNT(*) FROM goals g WHERE g.match_id = m.id AND g.team = 'A') AS score_a,
          (SELECT COUNT(*) FROM goals g WHERE g.match_id = m.id AND g.team = 'B') AS score_b,
          (SELECT COUNT(*) FROM goals g
            WHERE g.match_id = m.id AND g.player_id = mp.player_id AND g.team = mp.team) AS goals,
          (SELECT COUNT(*) FROM goals g
-           WHERE g.match_id = m.id AND g.player_id = mp.player_id AND g.team <> mp.team) AS own_goals
+           WHERE g.match_id = m.id AND g.player_id = mp.player_id AND g.team <> mp.team) AS own_goals,
+         (SELECT COUNT(*) FROM goals g
+           WHERE g.match_id = m.id AND g.assist_player_id = mp.player_id) AS assists,
+         (SELECT COUNT(*) FROM match_events e
+           WHERE e.match_id = m.id AND e.player_id = mp.player_id AND e.kind = 'foul') AS fouls,
+         (SELECT COUNT(*) FROM match_events e
+           WHERE e.match_id = m.id AND e.player_id = mp.player_id AND e.kind = 'yellow') AS yellow_cards,
+         (SELECT COUNT(*) FROM match_events e
+           WHERE e.match_id = m.id AND e.player_id = mp.player_id AND e.kind = 'red') AS red_cards
     FROM match_players mp
     JOIN matches m ON m.id = mp.match_id AND m.status = 'finished'
     JOIN players p ON p.id = mp.player_id`;
@@ -73,6 +92,11 @@ const toRecord = (r: RecordRow): PlayerMatchRecord => {
     scoreAgainst: mine ? r.score_b : r.score_a,
     goals: r.goals,
     ownGoals: r.own_goals,
+    assists: r.assists,
+    fouls: r.fouls,
+    yellowCards: r.yellow_cards,
+    redCards: r.red_cards,
+    mvpVote: r.mvp_player_id,
   };
 };
 
@@ -93,7 +117,8 @@ export function getGlobalStats(db: Db): GlobalStats {
        FROM matches WHERE status = 'finished'`,
   ) ?? { match_count: 0, goal_count: 0 };
 
-  const careers = computeCareers(getPlayerMatchRecords(db));
+  const records = getPlayerMatchRecords(db);
+  const careers = computeCareers(records);
   const scorers = rankScorers(careers);
   return {
     matchCount: totals.match_count,
@@ -110,6 +135,8 @@ export function getGlobalStats(db: Db): GlobalStats {
     careers,
     scorers,
     general: rankGeneral(careers),
+    passers: rankAssists(careers),
+    duos: computeDuos(records),
   };
 }
 
@@ -120,6 +147,11 @@ export interface PlayerProfile {
   generalRank: number;
   playerCount: number;
   records: PlayerMatchRecord[];
+  /** Nombre de fois homme du match. */
+  mvpCount: number;
+  trophies: PlayerTrophy[];
+  /** Ses coéquipiers, du duo le plus victorieux au moins victorieux. */
+  duos: Duo[];
 }
 
 /** Fiche d'un joueur ; undefined s'il n'existe pas. Un joueur sans match terminé a un bilan vide. */
@@ -129,6 +161,7 @@ export function getPlayerProfile(db: Db, playerId: string): PlayerProfile | unde
   const records = getPlayerMatchRecords(db, playerId);
   const career = computeCareer(playerId, player.nickname, records);
   const stats = getGlobalStats(db);
+  const mvps = mvpMatchesOf(playerId, mvpsByMatch(getPlayerMatchRecords(db)));
   const rankIn = (list: Ranked<Career>[]) => list.find((r) => r.item.playerId === playerId)?.rank ?? 0;
   return {
     career,
@@ -136,5 +169,30 @@ export function getPlayerProfile(db: Db, playerId: string): PlayerProfile | unde
     generalRank: rankIn(stats.general),
     playerCount: stats.careers.length,
     records,
+    mvpCount: mvps.size,
+    trophies: computeTrophies(records, mvps),
+    duos: stats.duos.filter((d) => d.players.some((p) => p.id === playerId)),
   };
+}
+
+const mvpMatchesOf = (playerId: string, byMatch: Map<string, string[]>) =>
+  new Set([...byMatch].filter(([, ids]) => ids.includes(playerId)).map(([matchId]) => matchId));
+
+/** Trophées gagnés pendant un match : qui, et lequel. */
+export function getTrophiesWonIn(
+  db: Db,
+  matchId: string,
+): { playerId: string; nickname: string; trophy: TrophyDefinition }[] {
+  const records = getPlayerMatchRecords(db);
+  const byMatch = mvpsByMatch(records);
+  return records
+    .filter((r) => r.matchId === matchId)
+    .flatMap((r) =>
+      computeTrophies(
+        records.filter((x) => x.playerId === r.playerId),
+        mvpMatchesOf(r.playerId, byMatch),
+      )
+        .filter((x) => x.wonIn === matchId)
+        .map(({ trophy }) => ({ playerId: r.playerId, nickname: r.nickname, trophy })),
+    );
 }

@@ -34,6 +34,8 @@ export interface Match {
   halfTime: HalfTimeState;
   /** Gardien tournant : minutes entre deux changements, 0 si aucun rappel. */
   keeperMinutes: number;
+  /** Homme du match choisi par les joueurs ; null : calcul automatique (voir domain/mvp.ts). */
+  mvpPlayerId: string | null;
 }
 
 export interface MatchPlayer {

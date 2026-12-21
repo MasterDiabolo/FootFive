@@ -87,6 +87,10 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE matches ADD COLUMN keeper_interval_min INTEGER NOT NULL DEFAULT 0 CHECK (keeper_interval_min >= 0);
   `,
+  // v8 : homme du match choisi par les joueurs (NULL : calcul automatique)
+  `
+  ALTER TABLE matches ADD COLUMN mvp_player_id TEXT REFERENCES players(id);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

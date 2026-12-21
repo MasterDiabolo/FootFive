@@ -7,7 +7,10 @@ import { buildEventRows } from '@/domain/events';
 import { formatMinute } from '@/domain/minute';
 import { formatMatchDate } from '@/domain/shareText';
 import { buildTimeline, rankScorers, summarizeMatch } from '@/domain/stats';
-import { getMatchDetails, initialDurationMinutes } from '@/data/matchRepository';
+import { getMatchDetails, initialDurationMinutes, setMatchMvp } from '@/data/matchRepository';
+import { getTrophiesWonIn } from '@/data/statsRepository';
+import { MvpCard } from '@/features/stats/MvpCard';
+import { showError } from '@/ui/confirm';
 import { EventList } from '@/features/liveMatch/EventList';
 import { ScoreHeader } from '@/features/liveMatch/ScoreHeader';
 import { Scoreboard } from '@/features/liveMatch/Scoreboard';
@@ -29,7 +32,8 @@ export default function SummaryScreen() {
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useDb();
-  const details = useMemo(() => getMatchDetails(db, id), [db, id]);
+  const [details, setDetails] = useState(() => getMatchDetails(db, id));
+  const trophies = useMemo(() => (details ? getTrophiesWonIn(db, details.match.id) : []), [db, details]);
   const [openedAt] = useState(() => Date.now());
   const { setDraft } = useDraft();
 
@@ -87,6 +91,33 @@ export default function SummaryScreen() {
           <Muted style={styles.center}>{t('Match encore en cours')}</Muted>
         ) : null}
       </Card>
+
+      {match.status === 'finished' ? (
+        <MvpCard
+          details={details}
+          onChoose={(playerId) => {
+            try {
+              setMatchMvp(db, match.id, playerId);
+              setDetails(getMatchDetails(db, match.id));
+            } catch (e) {
+              showError(e);
+            }
+          }}
+        />
+      ) : null}
+
+      {trophies.length > 0 ? (
+        <Card>
+          <View testID="won-trophies" style={styles.trophies}>
+            <Text style={styles.trophiesTitle}>🏅 {t('Trophées gagnés pendant ce match')}</Text>
+            {trophies.map(({ playerId, nickname, trophy }) => (
+              <Text key={`${playerId}-${trophy.id}`} style={styles.td}>
+                {trophy.icon} {nickname} · {t(trophy.name)}
+              </Text>
+            ))}
+          </View>
+        </Card>
+      ) : null}
 
       <SectionTitle>{t('Résumé')}</SectionTitle>
       <View style={styles.tiles}>
@@ -171,6 +202,8 @@ const useStyles = createThemedStyles((colors) => ({
   footer: { flexDirection: 'row', gap: spacing.md },
   center: { textAlign: 'center' },
   result: { color: colors.primaryText, fontSize: 17, fontWeight: '800', textAlign: 'center' },
+  trophies: { gap: spacing.xs },
+  trophiesTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   table: {
     backgroundColor: colors.surface,

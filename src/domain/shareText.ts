@@ -1,5 +1,7 @@
 import { formatDuration } from './clock';
 import { buildEventRows, EVENT_ICON } from './events';
+import { joinNames } from './career';
+import { matchMvps } from './mvp';
 import { formatMinute } from './minute';
 import { assistsLabel, buildTimeline, goalsLabel, playersLabel, rankScorers, teamScore } from './stats';
 import type { MatchDetails } from './types';
@@ -25,10 +27,9 @@ export function formatMatchDate(timestamp: number): string {
 }
 
 /** Récapitulatif texte du match, pour la fonction de partage du téléphone. */
-export function buildShareText(
-  { match, players, goals, events }: MatchDetails,
-  playedDurationMs: number,
-): string {
+export function buildShareText(details: MatchDetails, playedDurationMs: number): string {
+  const { match, players, goals, events } = details;
+  const mvps = matchMvps(details);
   const score = teamScore(goals);
   const ranking = rankScorers(players, goals);
   const timeline = buildTimeline(match, players, goals);
@@ -51,6 +52,10 @@ export function buildShareText(
     lines.push(t('dont {extra} de prolongation', { extra: formatDuration(match.extraTimeMs) }));
   lines.push(`${goalsLabel(goals.length)} · ${playersLabel(players.length)}`);
   lines.push('');
+  if (mvps.length > 0) {
+    lines.push(`⭐ ${t('Homme du match')}${t(' : ')}${joinNames(mvps.map((p) => p.nickname))}`);
+    lines.push('');
+  }
   lines.push(`🏆 ${t('Classement des buteurs')}`);
   for (const row of ranking) {
     const team = row.team === 'A' ? match.teamAName : match.teamBName;
