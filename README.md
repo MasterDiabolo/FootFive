@@ -22,13 +22,13 @@ les données restent sur le téléphone, dans une base SQLite.
 |---|---|
 | Accueil | Nouveau match, matchs précédents, statistiques générales. Bandeau « Reprendre le match en cours » si un match n'est pas terminé. Roue dentée en haut à gauche pour ouvrir les réglages. |
 | Joueurs | Ajout par surnom (vide et doublons refusés, casse et accents ignorés), modification, suppression, suggestions des joueurs déjà connus, deux équipes renommables, changement d'équipe d'un joueur. **Tirage au sort** (équipes à un joueur près) ou **Équilibrer** : répartition selon les statistiques, qui affiche l'écart de niveau restant ; un nouvel appui propose une autre composition aussi équilibrée s'il y en a une. Au moins 2 joueurs et 1 joueur par équipe. |
-| Durée | 40 min par défaut, de 5 à 120 min par tranches de 5. **Mi-temps** facultative : le chrono s'arrête tout seul à la moitié pile (sifflet, vibration, notification si l'écran est éteint), puis bouton « 2e mi-temps ». |
-| Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). **Grand tableau de score** : un panneau par équipe, à sa couleur, lisible de loin. Classement des buteurs en direct, derniers buts avec correction et annulation (confirmée). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé (au choix) et luminosité baissée au minimum après un temps sans toucher l'écran, rétablie au premier toucher. Son et vibration à chaque but, coup de sifflet final et longue vibration à la fin, **y compris écran éteint** (notification programmée pour l'heure exacte de fin). |
+| Durée | 40 min par défaut, de 5 à 120 min par tranches de 5. **Mi-temps** facultative : le chrono s'arrête tout seul à la moitié pile (sifflet, vibration, notification si l'écran est éteint), puis bouton « 2e mi-temps ». **Gardien tournant** facultatif : un rappel toutes les 3, 5, 8, 10 ou 15 min. |
+| Match en cours | Compte à rebours MM:SS, temps écoulé, pause / reprise, bouton **⚽ BUT !** → équipe qui marque → buteur (but contre son camp possible). **Grand tableau de score** : un panneau par équipe, à sa couleur, lisible de loin. Classement des buteurs en direct, derniers buts avec correction et suppression (confirmée). Au-dessus du bouton BUT, le dernier but : **+ Passe** ajoute le passeur (facultatif), **Annuler** le retire en un appui, avec **Rétablir** en cas d'erreur. Bouton **Faute** : faute, carton jaune ou rouge, puis le joueur. **Gardiens du moment** et temps avant le prochain changement, signalé par une cloche et une vibration (notification si l'écran est éteint). Fin automatique à zéro, fin manuelle confirmée. Écran maintenu allumé (au choix) et luminosité baissée au minimum après un temps sans toucher l'écran, rétablie au premier toucher. Son et vibration à chaque but, coup de sifflet final et longue vibration à la fin, **y compris écran éteint** (notification programmée pour l'heure exacte de fin). |
 | Fin du match | Score en grand. **Revanche** en un tap (mêmes joueurs, mêmes équipes, même durée, lancée tout de suite), **prolongation** de 2, 5 ou 10 min (si le match est allé au bout du temps ; les buts restent, le chrono repart), **Autres équipes** (mêmes joueurs à répartir), statistiques, accueil. |
-| Statistiques du match | Score, vainqueur, durée prévue / jouée, total de buts, participants, classement avec ex æquo au même rang, historique chronologique avec buts cumulés. **Partager** ouvre l'image du match (score, buteurs avec leurs minutes, meilleur buteur) à envoyer telle quelle, ou le résumé en texte. Prolongation indiquée à part. Bouton **Rejouer avec ces joueurs** (deuxième match enchaîné, équipes modifiables). |
+| Statistiques du match | Score, vainqueur, durée prévue / jouée, total de buts, participants, classement avec ex æquo au même rang, historique chronologique avec buts cumulés. **Homme du match** calculé, ou choisi par les joueurs (bouton Choisir). Trophées gagnés pendant le match, passeurs, fautes et cartons. **Partager** ouvre l'image du match (score, buteurs avec leurs minutes, meilleur buteur, homme du match) à envoyer telle quelle, ou le résumé en texte. Prolongation indiquée à part. Bouton **Rejouer avec ces joueurs** (deuxième match enchaîné, équipes modifiables). |
 | Historique | Date, score, participants, durée, buts ; ouverture des statistiques ; suppression confirmée. |
-| Statistiques générales | Matchs, buts, moyenne par match, **meilleur buteur** (ou meilleurs, à égalité). Deux classements : **buteurs** (buts, moyenne par match) et **classement général** (victoire 3 points, nul 1, défaite 0, avec victoires-nuls-défaites et taux de victoire). Toucher un joueur ouvre sa fiche. |
-| Fiche joueur | Rang dans les deux classements, matchs joués, buts, buts par match, taux de victoire, victoires · nuls · défaites, points, record de buts sur un match, buts contre son camp, forme des 5 derniers matchs (V / N / D) et liste de ses matchs (toucher un match ouvre son récapitulatif). |
+| Statistiques générales | Matchs, buts, moyenne par match, **meilleur buteur** (ou meilleurs, à égalité). Quatre onglets : **buteurs** (buts, moyenne par match), **passeurs**, **général** (victoire 3 points, nul 1, défaite 0, avec victoires-nuls-défaites et taux de victoire) et **duos** (les 20 paires de coéquipiers qui ont gagné le plus de matchs ensemble). Toucher un joueur ouvre sa fiche. |
+| Fiche joueur | Rang dans les deux classements, matchs joués, buts, buts par match, taux de victoire, victoires · nuls · défaites, points, record de buts sur un match, buts contre son camp, passes, fautes, cartons, nombre de fois homme du match, **graphique des buts match après match** avec la moyenne, **12 trophées** avec leur avancement, ses 3 meilleurs duos, forme des 5 derniers matchs (V / N / D) et liste de ses matchs (toucher un match ouvre son récapitulatif). |
 | Réglages | Apparence : **Sombre** (par défaut), **Clair** (plus lisible en plein soleil) ou **Automatique** (suit le mode clair / sombre du téléphone, y compris quand il change en cours d'utilisation). Son du but : 6 sons au choix (on l'écoute en le touchant), **Aléatoire** (un son différent à chaque but) ou **Aucun son**. Sifflet de fin de match et vibrations activables. Écran pendant le match : garder l'écran allumé (oui par défaut) et baisser la luminosité après 30 s, 1 min (par défaut), 2 min sans toucher l'écran, ou jamais. État des autorisations nécessaires à l'alerte écran éteint, avec un bouton pour les donner. **Langue** : Français (par défaut) ou English, appliquée tout de suite. Tout est conservé dans la base. |
 | Sauvegarde | Réglages → Sauvegarde : **enregistrer** un fichier JSON dans un dossier du téléphone (Documents…), l'**envoyer** (Drive, e-mail, messagerie) ou **restaurer** un fichier. La restauration ajoute seulement les matchs absents : rien n'est supprimé ni modifié, un joueur de même surnom est rattaché au joueur existant, restaurer deux fois ne change rien. Le match en cours et les réglages ne sont pas sauvegardés. |
 
@@ -40,6 +40,10 @@ Règles de comptage :
 - **But pendant une pause** : autorisé (oubli de saisie), à la minute de la pause.
 - **Après la fin** : aucun nouveau but. Un but déclaré juste avant la fin reste enregistrable si
   le chrono atteint zéro pendant qu'on choisit le buteur.
+- **Homme du match calculé** : but 3 points, passe décisive 2, victoire 2, but contre son camp -2,
+  carton jaune -1, carton rouge -3. Il faut avoir marqué ou fait une passe. À égalité, le joueur de
+  l'équipe gagnante passe devant, puis celui qui a le plus de buts ; sinon ils sont ex æquo.
+- **Fautes et cartons** : seulement notés, sans effet sur le score. Un carton n'ajoute pas de faute.
 
 ## Installation
 
@@ -83,7 +87,7 @@ Puis :
 ## Tests
 
 ```bash
-pnpm test        # 202 tests : logique, base SQLite, parcours à l'écran
+pnpm test        # 221 tests : logique, base SQLite, parcours à l'écran
 pnpm typecheck   # vérification TypeScript
 pnpm lint        # ESLint (règles Expo + React Compiler)
 ```
@@ -189,7 +193,7 @@ src/
     match/[id]/index.tsx    Match en cours
     match/[id]/summary.tsx  Statistiques du match
     history.tsx             Matchs précédents
-    stats.tsx               Statistiques générales (buteurs, classement général)
+    stats.tsx               Statistiques générales (buteurs, passeurs, général, duos)
     player/[id].tsx         Fiche joueur
     settings.tsx            Réglages (apparence, sons, vibrations, écran, langue, sauvegarde)
   domain/                   Logique métier pure (aucune dépendance à React ou SQLite)
@@ -200,26 +204,34 @@ src/
     teams.ts                Répartition des équipes
     balance.ts              Niveau d'un joueur, équipes équilibrées selon les stats
     stats.ts                Classement, score, historique cumulé
+    events.ts               Fautes et cartons
+    keeper.ts               Gardien tournant : tour de garde calculé à partir du temps de jeu
+    mvp.ts                  Homme du match
+    trophies.ts             Trophées et avancement
+    duos.ts                 Victoires par paire de coéquipiers
+    evolution.ts            Buts match après match
     career.ts               Bilan d'un joueur (V/N/D, points, moyenne, forme), classements
     shareText.ts            Texte partagé
     appearance.ts           Choix du thème : sombre, clair ou automatique
     sounds.ts               Sons proposés, réglages, tirage aléatoire sans répétition
-    matchEndAlert.ts        Ce qu'il faut programmer pour l'alerte de fin (heure, canal, texte)
+    matchEndAlert.ts        Alertes à programmer : fin, mi-temps, changements de gardien
     screen.ts               Écran pendant le match : maintien allumé, délai de baisse de luminosité
-    types.ts                Modèles : Match, Player, MatchPlayer, Goal
+    types.ts                Modèles : Match, Player, MatchPlayer, Goal, MatchEvent
   data/                     Persistance SQLite
     db.ts                   Interface d'accès (synchrone)
     expoDb.ts               Implémentation expo-sqlite (WAL, migrations)
     migrations.ts           Schéma versionné (PRAGMA user_version)
     playerRepository.ts     Joueurs (réutilisés d'un match à l'autre)
     matchRepository.ts      Matchs : création, pause, reprise, fin, liste, suppression
-    goalRepository.ts       Buts : capture de l'instant, ajout, correction, suppression
+    goalRepository.ts       Buts : capture de l'instant, ajout, passe, correction, suppression
+    eventRepository.ts      Fautes et cartons : ajout, suppression
     statsRepository.ts      Statistiques cumulées, fiche joueur
     backupRepository.ts     Sauvegarde : export JSON, vérification du fichier, restauration
     settingsRepository.ts   Réglages (clé / valeur) : thème, sons, vibrations, écran, langue
   features/                 Composants et hooks propres à un écran
     newMatch/               Brouillon du match (joueurs, équipes, durée)
-    liveMatch/              useLiveMatch, saisie du but, tableau, liste des buts
+    liveMatch/              useLiveMatch, saisie du but, passe, fautes, gardiens, tableau, listes
+    stats/                  Graphique, trophées, duos, homme du match
     feedback/               Lecture des sons (expo-audio), vibrations, notification de fin
                             (expo-notifications)
     screen/                 Baisse de la luminosité sans toucher l'écran (expo-brightness)
@@ -242,16 +254,21 @@ scripts/generate_sounds.py  Fabrique ces sons (voir plus bas)
 - `players` : `id` (UUID), `nickname`, `nickname_key` (unique, sans casse ni accents), `created_at`.
 - `matches` : `id` (UUID), `status` (`running` / `paused` / `finished`), `planned_duration_ms`,
   `started_at`, `ended_at`, `elapsed_before_pause_ms`, `running_since`, `played_duration_ms`,
-  `end_reason` (`timer` / `manual`), noms des deux équipes.
+  `end_reason` (`timer` / `manual`), noms des deux équipes, `extra_time_ms`, `half_time`,
+  `keeper_interval_min` (0 : pas de rappel), `mvp_player_id` (vide : calcul automatique).
 - `match_players` : participants d'un match, avec leur équipe et le surnom affiché ce jour-là.
 - `goals` : `id` (UUID), `match_id`, `player_id`, `team` (équipe qui bénéficie du but),
   `elapsed_ms` (temps de jeu à l'appui sur BUT), `recorded_at` (heure réelle de l'appui),
-  `updated_at` (correction).
+  `updated_at` (correction), `assist_player_id` (passeur, facultatif).
+- `match_events` : fautes et cartons (`kind` : `foul` / `yellow` / `red`), joueur, `elapsed_ms`,
+  `recorded_at`.
 
 - `settings` : `key`, `value`. Seule clé aujourd'hui : `theme` (`dark` / `light` / `system`).
   Sans valeur enregistrée, le mode sombre s'applique.
 
-Supprimer un match supprime ses participants et ses buts (`ON DELETE CASCADE`). La table
+Supprimer un match supprime ses participants, ses buts, ses fautes et ses cartons
+(`ON DELETE CASCADE`). Trophées, duos et graphiques ne sont pas enregistrés : ils sont recalculés à
+partir des matchs, donc toujours à jour. La table
 `settings` est arrivée avec la version 2 du schéma : une base existante est mise à jour au
 lancement sans perdre ses matchs.
 
@@ -273,7 +290,7 @@ minuteur est programmé pour l'instant précis de la fin.
 
 - **Expo SDK 58 + Expo Router + TypeScript strict** : stack demandée, build Android et iOS sans
   configuration native manuelle.
-- **expo-sqlite, SQL écrit à la main, API synchrone** : 5 tables seulement, donc pas d'ORM. Les
+- **expo-sqlite, SQL écrit à la main, API synchrone** : 6 tables seulement, donc pas d'ORM. Les
   requêtes prennent une fraction de milliseconde ; l'écriture est terminée avant la mise à jour de
   l'écran, donc deux buts saisis coup sur coup ne peuvent pas se marcher dessus. Journal WAL et
   clés étrangères activés.
@@ -292,6 +309,8 @@ minuteur est programmé pour l'instant précis de la fin.
   est donc confiée au système : une notification locale est programmée pour l'heure exacte de fin,
   et reprogrammée à chaque pause, reprise ou but (elle affiche le score). Application à l'écran,
   cette notification est masquée et c'est l'application qui siffle, pour éviter un doublon.
+- **Graphique sans bibliothèque** : des barres et un trait dessinés avec des `View`, ce qui suffit
+  pour un nombre de buts par match.
 - **Équipes équilibrées** : niveau d'un joueur = points par match (victoire 3, nul 1) + la
   moitié de ses buts par match. Pour ne pas juger sur un ou deux matchs, ces chiffres sont tirés
   vers la moyenne du groupe comme s'il avait joué 3 matchs moyens de plus ; un nouveau joueur a le
@@ -331,6 +350,13 @@ minuteur est programmé pour l'instant précis de la fin.
   « Garder l'écran allumé » ne se vérifie que dans l'APK.
 - **Heure du téléphone** : le chrono s'appuie sur l'horloge du téléphone. Changer l'heure du
   téléphone en plein match fausse le temps de jeu.
+- **Gardien tournant** : l'ordre est celui de la liste des joueurs. On ne peut ni passer le tour de
+  quelqu'un ni changer l'ordre pendant le match. Écran éteint, l'alerte est programmée comme celle
+  de fin et demande les mêmes autorisations ; seuls les 12 prochains changements le sont d'avance.
+- **Cartons sans règle automatique** : deux jaunes ne font pas un rouge et rien ne s'affiche à la
+  cinquième faute d'équipe.
+- **Fautes, cartons et passes** : modifiables seulement pendant le match, comme les buts. L'homme du
+  match se change à tout moment.
 - **iOS non vérifié** : le code n'utilise que des API compatibles Android et iOS, mais
   l'application n'a été essayée que sur un émulateur Android (API 37) et par les tests
   automatisés. Aucun appareil iOS n'était disponible.
