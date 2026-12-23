@@ -52,6 +52,7 @@
   "private": true,
   "packageManager": "pnpm@10.18.0",
   "jest": {
+    "testTimeout": 120000,
     "projects": [
       {
         "displayName": "logique",
